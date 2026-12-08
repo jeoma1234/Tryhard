@@ -9,6 +9,8 @@ $cases = @(
     @{ formula='Collect(colItems,{ID:2}); CountRows(colItems)'; expected='2' },
     @{ formula='RemoveIf(colItems,ID=1); CountRows(colItems)'; expected='1' },
     @{ formula='CountRows(Products)'; expected='3' },
+    @{ formula='Patch(Products,LookUp(Products,ID=1),{Price:950}); LookUp(Products,ID=1,Price)'; expected='950' },
+    @{ formula='Remove(Products,LookUp(Products,ID=2)); CountRows(Products)'; expected='2' },
     @{ formula='RESET_SESSION'; expected='Sessie gewist' }
 )
 $p = [System.Diagnostics.Process]::new()
