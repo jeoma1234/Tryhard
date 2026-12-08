@@ -5,7 +5,7 @@ using System.Text;
 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
 Console.InputEncoding = Encoding.UTF8;
 Console.OutputEncoding = new UTF8Encoding(false);
-var engine = new RecalcEngine();
+var engine = NewSession();
 string? line;
 while ((line = Console.ReadLine()) != null)
 {
@@ -14,7 +14,7 @@ while ((line = Console.ReadLine()) != null)
         var formula = Encoding.UTF8.GetString(Convert.FromBase64String(line));
         bool typed = formula.StartsWith("TYPE\t", StringComparison.Ordinal);
         if (typed) formula = formula.Substring(5);
-        if (formula == "RESET_SESSION") { engine = new RecalcEngine(); Reply("OK","Sessie gewist"); continue; }
+        if (formula == "RESET_SESSION") { engine = NewSession(); Reply("OK","Sessie gewist"); continue; }
         if (!typed && formula.StartsWith("LET ", StringComparison.Ordinal)) {
             var split = formula.IndexOf('=',4);
             if (split < 5) { Reply("ERR","Gebruik LET naam = formule"); continue; }
@@ -27,9 +27,16 @@ while ((line = Console.ReadLine()) != null)
         var evaluator = typed ? new RecalcEngine() : engine;
         if (!typed) {
           var statements = SplitStatements(formula);
-          if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext|Collect|ClearCollect)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
+          if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext|Collect|ClearCollect|RemoveIf)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
             FormulaValue? last=null;
             foreach(var statement in statements) {
+              var remove=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*RemoveIf\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
+              if(remove.Success) {
+                var name=remove.Groups[1].Value;
+                var remaining=engine.Eval("Filter("+name+",Not("+remove.Groups[2].Value+"))");
+                if(remaining is not TableValue) throw new Exception("RemoveIf: ongeldige tabel of voorwaarde.");
+                engine.UpdateVariable(name,remaining);last=remaining;continue;
+              }
               var collect=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*(ClearCollect|Collect)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
               if(collect.Success) {
                 var name=collect.Groups[2].Value;
@@ -88,4 +95,11 @@ static List<string> SplitStatements(string source) {
     }
     var tail=source.Substring(start).Trim();if(tail.Length>0)parts.Add(tail);
     return parts;
+}
+
+static RecalcEngine NewSession(){
+    var e=new RecalcEngine();
+    e.UpdateVariable("Products",e.Eval("Table({ID:1,Name:\"Laptop\",Price:900},{ID:2,Name:\"Mouse\",Price:25},{ID:3,Name:\"Keyboard\",Price:60})"));
+    e.UpdateVariable("Owners",e.Eval("Table({ID:1,Naam:\"Alex\",OmgevingID:1},{ID:2,Naam:\"Sam\",OmgevingID:2})"));
+    return e;
 }
