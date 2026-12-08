@@ -26,12 +26,27 @@ while ((line = Console.ReadLine()) != null)
         }
         var evaluator = typed ? new RecalcEngine() : engine;
         if (!typed) {
-            var set = System.Text.RegularExpressions.Regex.Match(formula, @"^\s*Set\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*;?\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+          var statements = SplitStatements(formula);
+          if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
+            FormulaValue? last=null;
+            foreach(var statement in statements) {
+              var context=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*UpdateContext\s*\((.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
+              if(context.Success) {
+                var record=engine.Eval(context.Groups[1].Value);
+                if(record is not RecordValue fields) throw new Exception("UpdateContext verwacht een record.");
+                foreach(var field in fields.Fields) engine.UpdateVariable(field.Name,field.Value);
+                last=record; continue;
+              }
+            var set = System.Text.RegularExpressions.Regex.Match(statement, @"^\s*Set\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*;?\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
             if(set.Success) {
                 var value = engine.Eval(set.Groups[2].Value);
-                if(value is ErrorValue err) { Reply("ERR",string.Join("; ",err.Errors)); continue; }
-                engine.UpdateVariable(set.Groups[1].Value,value); Reply("OK",value.ToExpression()); continue;
+                if(value is ErrorValue err) throw new Exception(string.Join("; ",err.Errors));
+                engine.UpdateVariable(set.Groups[1].Value,value); last=value; continue;
             }
+            last=engine.Eval(statement); if(last is ErrorValue failure) throw new Exception(string.Join("; ",failure.Errors));
+            }
+            Reply("OK",last?.ToExpression() ?? ""); continue;
+          }
         }
         var check = evaluator.Check(formula);
         if (!check.IsSuccess) { Reply("ERR",string.Join("; ",check.Errors)); continue; }
@@ -46,3 +61,17 @@ while ((line = Console.ReadLine()) != null)
     catch(Exception ex) { Reply("ERR",ex.Message); }
 }
 static void Reply(string status,string value) => Console.WriteLine(status+" "+Convert.ToBase64String(Encoding.UTF8.GetBytes(value)));
+
+static List<string> SplitStatements(string source) {
+    var parts=new List<string>(); int depth=0,start=0; bool quoted=false;
+    for(int i=0;i<source.Length;i++){
+        char c=source[i];
+        if(c=='"'){if(quoted && i+1<source.Length && source[i+1]=='"'){i++;continue;}quoted=!quoted;continue;}
+        if(quoted)continue;
+        if(c=='('||c=='{'||c=='[')depth++;
+        if(c==')'||c=='}'||c==']')depth--;
+        if(c==';'&&depth==0){var part=source.Substring(start,i-start).Trim();if(part.Length>0)parts.Add(part);start=i+1;}
+    }
+    var tail=source.Substring(start).Trim();if(tail.Length>0)parts.Add(tail);
+    return parts;
+}
