@@ -23,7 +23,9 @@ static bool playground=false;
 static std::vector<size_t> visibleLessons;
 static std::vector<std::wstring> drafts;
 static const wchar_t* modules[]={L"Basis",L"Rekenen",L"Tekst",L"Logica",L"Variabelen",L"Controls",L"Datatypes",L"Datum en tijd",L"Records",L"Tabellen",L"Collecties",L"Filteren",L"Sorteren",L"Transformaties",L"Iteraties",L"Galleries",L"Formulieren",L"Validatie",L"Patch",L"Navigatie",L"Fouten",L"SharePoint",L"Dataverse",L"Delegation",L"Componenten",L"Named formulas",L"Performance",L"Architectuur",L"Projecten",L"Eindproject"};
-static constexpr UINT EngineDone=WM_APP+1;
+static constexpr UINT EngineDone=WM_APP+1, GradeDone=WM_APP+2;
+struct GradeResult{size_t lesson;bool correct;std::wstring message;};
+static bool grading=false;
 static void save(){WritePrivateProfileStringW(L"Progress",L"Lesson",std::to_wstring(unlocked).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Progress",L"Finished",finished?L"1":L"0",savePath.c_str());}
 static void highlight(){if(coloring)return;coloring=true;CHARRANGE old{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&old);int n=GetWindowTextLengthW(editor);std::wstring s(n+1,L'\0');GetWindowTextW(editor,s.data(),n+1);s.resize(n);SendMessageW(editor,WM_SETREDRAW,FALSE,0);auto paint=[](long a,long b,COLORREF color){CHARRANGE r{a,b};SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_COLOR;cf.crTextColor=color;SendMessageW(editor,EM_SETCHARFORMAT,SCF_SELECTION,(LPARAM)&cf);};paint(0,n,RGB(232,235,245));for(int i=0;i<n;){int a=i;if(s[i]==L'"'){++i;while(i<n){if(s[i++]==L'"'){if(i<n&&s[i]==L'"'){++i;continue;}break;}}paint(a,i,RGB(155,220,150));}else if(iswdigit(s[i])){while(i<n&&(iswdigit(s[i])||s[i]==L'.'))++i;paint(a,i,RGB(245,190,115));}else if(iswalpha(s[i])||s[i]==L'_'){while(i<n&&(iswalnum(s[i])||s[i]==L'_'))++i;int j=i;while(j<n&&iswspace(s[j]))++j;if(j<n&&s[j]==L'(')paint(a,i,RGB(145,180,255));}else ++i;}SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&old);SendMessageW(editor,WM_SETREDRAW,TRUE,0);InvalidateRect(editor,nullptr,TRUE);coloring=false;}
 static size_t indexLesson=0;
@@ -31,7 +33,7 @@ static std::wstring readText(HWND h){int n=GetWindowTextLengthW(h);std::wstring 
 static void saveDraft(){if(!playground&&indexLesson<drafts.size())drafts[indexLesson]=readText(editor);}
 static void fillSidebar(){SendMessageW(sidebar,LB_RESETCONTENT,0,0);visibleLessons.clear();auto q=readText(searchBox);for(auto& ch:q)ch=towlower(ch);auto mod=SendMessageW(modulePicker,CB_GETCURSEL,0,0);for(size_t i=0;i<Lessons().size();++i){if(mod>0&&i/11!=(size_t)(mod-1))continue;auto name=Lessons()[i].title;auto lower=name;for(auto& ch:lower)ch=towlower(ch);if(!q.empty()&&lower.find(q)==std::wstring::npos)continue;visibleLessons.push_back(i);auto label=(i<unlocked||finished?L"[OK] ":i>unlocked?L"[Slot] ":L"> ")+name;SendMessageW(sidebar,LB_ADDSTRING,0,(LPARAM)label.c_str());if(i==indexLesson)SendMessageW(sidebar,LB_SETCURSEL,visibleLessons.size()-1,0);}}
 static void render(){
- playground=false;EnableWindow(check,TRUE);SetWindowTextW(playButton,L"Playground");
+ playground=false;EnableWindow(check,!grading);SetWindowTextW(playButton,L"Playground");
  auto& l=Lessons()[indexLesson];
  SetWindowTextW(heading,l.title.c_str());
  fillSidebar();
@@ -84,6 +86,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  case WM_GETMINMAXINFO:{auto p=(MINMAXINFO*)lp;p->ptMinTrackSize={1010,660};return 0;}
  case WM_SIZE:{if(!editor)return 0;int width=LOWORD(lp),height=HIWORD(lp),right=width-314;MoveWindow(sidebar,24,175,240,height-235,TRUE);MoveWindow(heading,290,18,right,40,TRUE);MoveWindow(body,290,75,right,150,TRUE);MoveWindow(editor,290,270,right,height-430,TRUE);MoveWindow(check,290,height-145,190,38,TRUE);MoveWindow(hint,495,height-145,130,38,TRUE);MoveWindow(runButton,640,height-145,140,38,TRUE);MoveWindow(playButton,795,height-145,140,38,TRUE);MoveWindow(feedback,290,height-100,right,55,TRUE);MoveWindow(status,24,height-40,width-48,30,TRUE);return 0;}
  case WM_ERASEBKGND:{RECT r;GetClientRect(w,&r);FillRect((HDC)wp,&r,bg);return 1;}
+ case GradeDone:{std::unique_ptr<GradeResult> r(reinterpret_cast<GradeResult*>(lp));grading=false;EnableWindow(check,!playground);if(playground||indexLesson!=r->lesson)return 0;if(!r->correct){SetWindowTextW(feedback,r->message.c_str());return 0;}if(indexLesson==unlocked&&!finished){if(indexLesson+1==Lessons().size())finished=true;else ++unlocked;save();}if(indexLesson+1<Lessons().size())++indexLesson;render();SetWindowTextW(feedback,L"Correct! Voortgang opgeslagen.");return 0;}
  case EngineDone:{std::unique_ptr<EngineResult> result(reinterpret_cast<EngineResult*>(lp));EnableWindow(runButton,TRUE);auto msg=(result->ok?L"Resultaat: ":L"Engine: ")+result->text;SetWindowTextW(feedback,msg.c_str());return 0;}
  case WM_COMMAND:
  if((LOWORD(wp)==6&&HIWORD(wp)==CBN_SELCHANGE)||(LOWORD(wp)==7&&HIWORD(wp)==EN_CHANGE)){if(sidebar)fillSidebar();return 0;}
@@ -93,11 +96,13 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  if(LOWORD(wp)==3&&HIWORD(wp)==LBN_SELCHANGE){auto sel=SendMessageW(sidebar,LB_GETCURSEL,0,0);if(sel>=0&&(size_t)sel<visibleLessons.size()&&(finished||visibleLessons[sel]<=unlocked)){saveDraft();indexLesson=visibleLessons[sel];render();}else fillSidebar();return 0;}
  if(LOWORD(wp)==2){MessageBoxW(w,Lessons()[indexLesson].tip.c_str(),L"Tip",MB_OK);return 0;}
  if(LOWORD(wp)==1){
- if(playground)return 0;saveDraft();
- int n=GetWindowTextLengthW(editor);std::wstring code(n+1,L'\0');GetWindowTextW(editor,code.data(),n+1);code.resize(n);
- if(!CheckFormula(code,Lessons()[indexLesson].answer)){SetWindowTextW(feedback,L"Nog niet correct. Controleer de syntax of gebruik een tip.");return 0;}
- if(indexLesson==unlocked&&!finished){if(indexLesson+1==Lessons().size())finished=true;else ++unlocked;save();}
- if(indexLesson+1<Lessons().size())++indexLesson;render();SetWindowTextW(feedback,finished?L"Academy voltooid!":L"Correct! Voortgang opgeslagen.");return 0;}
+ if(playground||grading)return 0;saveDraft();auto code=readText(editor);auto expected=Lessons()[indexLesson].answer;auto lesson=indexLesson;grading=true;EnableWindow(check,FALSE);SetWindowTextW(feedback,L"Antwoord wordt gecontroleerd...");
+ std::thread([w,code,expected,lesson]{auto r=std::make_unique<GradeResult>();r->lesson=lesson;r->correct=CheckFormula(code,expected);if(!r->correct){
+ // Result equivalence is limited to introductory pure expressions. Later tasks require context or specific operations.
+ if(lesson<7){auto actual=EvaluateFormula(code),target=EvaluateFormula(expected);r->correct=actual.ok&&target.ok&&actual.text==target.text;r->message=actual.ok?L"Het resultaat wijkt af van het verwachte antwoord.":actual.text;}
+ else r->message=L"Controleer de gevraagde functie en syntax. Deze opdracht gebruikt voorlopig voorbeeldvergelijking.";
+ }if(PostMessageW(w,GradeDone,0,reinterpret_cast<LPARAM>(r.get())))r.release();}).detach();return 0;}
+
  break;
  case WM_DESTROY:DeleteObject(bg);DeleteObject(field);DeleteObject(uiFont);DeleteObject(titleFont);DeleteObject(codeFont);PostQuitMessage(0);return 0;
  }return DefWindowProcW(w,m,wp,lp);
