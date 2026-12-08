@@ -8,13 +8,17 @@
 #include <string>
 #include "Lessons.h"
 #include "Fx.h"
+#include "EngineClient.h"
+#include <thread>
+#include <memory>
 static HWND heading,body,editor,status,check,hint,sidebar,feedback;
 static HFONT titleFont,codeFont,uiFont;
 static HBRUSH bg,field;
 static bool finished=false, coloring=false;
 static size_t unlocked=0;
 static std::wstring savePath;
-static HWND moduleLabel;
+static HWND moduleLabel,runButton;
+static constexpr UINT EngineDone=WM_APP+1;
 static void save(){WritePrivateProfileStringW(L"Progress",L"Lesson",std::to_wstring(unlocked).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Progress",L"Finished",finished?L"1":L"0",savePath.c_str());}
 static void highlight(){if(coloring)return;coloring=true;CHARRANGE old{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&old);int n=GetWindowTextLengthW(editor);std::wstring s(n+1,L'\0');GetWindowTextW(editor,s.data(),n+1);s.resize(n);SendMessageW(editor,WM_SETREDRAW,FALSE,0);auto paint=[](long a,long b,COLORREF color){CHARRANGE r{a,b};SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_COLOR;cf.crTextColor=color;SendMessageW(editor,EM_SETCHARFORMAT,SCF_SELECTION,(LPARAM)&cf);};paint(0,n,RGB(232,235,245));for(int i=0;i<n;){int a=i;if(s[i]==L'"'){++i;while(i<n){if(s[i++]==L'"'){if(i<n&&s[i]==L'"'){++i;continue;}break;}}paint(a,i,RGB(155,220,150));}else if(iswdigit(s[i])){while(i<n&&(iswdigit(s[i])||s[i]==L'.'))++i;paint(a,i,RGB(245,190,115));}else if(iswalpha(s[i])||s[i]==L'_'){while(i<n&&(iswalnum(s[i])||s[i]==L'_'))++i;int j=i;while(j<n&&iswspace(s[j]))++j;if(j<n&&s[j]==L'(')paint(a,i,RGB(145,180,255));}else ++i;}SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&old);SendMessageW(editor,WM_SETREDRAW,TRUE,0);InvalidateRect(editor,nullptr,TRUE);coloring=false;}
 static size_t indexLesson=0;
@@ -54,6 +58,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);
  check=control(w,L"BUTTON",L"Controleer formule",WS_TABSTOP,290,475,190,38,1);
  hint=control(w,L"BUTTON",L"Toon tip",WS_TABSTOP,495,475,130,38,2);
+ runButton=control(w,L"BUTTON",L"Uitvoeren",WS_TABSTOP,640,475,140,38,5);
  feedback=control(w,L"STATIC",L"",0,290,525,670,50);
  status=control(w,L"STATIC",L"",0,24,570,930,35);
  wchar_t local[32768]{};DWORD len=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);std::filesystem::path dir=(len&&len<32768)?std::filesystem::path(local)/L"PowerFxAcademy":std::filesystem::current_path();std::error_code ec;std::filesystem::create_directories(dir,ec);savePath=(dir/L"progress.ini").wstring();unlocked=std::min<size_t>(GetPrivateProfileIntW(L"Progress",L"Lesson",0,savePath.c_str()),Lessons().size()-1);indexLesson=unlocked;finished=GetPrivateProfileIntW(L"Progress",L"Finished",0,savePath.c_str())!=0;
@@ -65,8 +70,12 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  bool input=(HWND)lp==editor||(HWND)lp==body||(HWND)lp==sidebar;
  SetBkColor(dc,input?RGB(35,40,58):RGB(22,25,38));
  return (LRESULT)(input?field:bg);}
+ case WM_GETMINMAXINFO:{auto p=(MINMAXINFO*)lp;p->ptMinTrackSize={1010,660};return 0;}
+ case WM_SIZE:{if(!editor)return 0;int width=LOWORD(lp),height=HIWORD(lp),right=width-314;MoveWindow(sidebar,24,100,240,height-160,TRUE);MoveWindow(heading,290,18,right,40,TRUE);MoveWindow(body,290,75,right,150,TRUE);MoveWindow(editor,290,270,right,height-430,TRUE);MoveWindow(check,290,height-145,190,38,TRUE);MoveWindow(hint,495,height-145,130,38,TRUE);MoveWindow(runButton,640,height-145,140,38,TRUE);MoveWindow(feedback,290,height-100,right,55,TRUE);MoveWindow(status,24,height-40,width-48,30,TRUE);return 0;}
  case WM_ERASEBKGND:{RECT r;GetClientRect(w,&r);FillRect((HDC)wp,&r,bg);return 1;}
+ case EngineDone:{std::unique_ptr<EngineResult> result(reinterpret_cast<EngineResult*>(lp));EnableWindow(runButton,TRUE);auto msg=(result->ok?L"Resultaat: ":L"Engine: ")+result->text;SetWindowTextW(feedback,msg.c_str());return 0;}
  case WM_COMMAND:
+ if(LOWORD(wp)==5){int n=GetWindowTextLengthW(editor);std::wstring code(n+1,L'\0');GetWindowTextW(editor,code.data(),n+1);code.resize(n);EnableWindow(runButton,FALSE);SetWindowTextW(feedback,L"Formule wordt uitgevoerd...");std::thread([w,code]{auto result=std::make_unique<EngineResult>(EvaluateFormula(code));if(PostMessageW(w,EngineDone,0,reinterpret_cast<LPARAM>(result.get())))result.release();}).detach();return 0;}
  if(LOWORD(wp)==4&&HIWORD(wp)==EN_CHANGE){highlight();return 0;}
  if(LOWORD(wp)==3&&HIWORD(wp)==LBN_SELCHANGE){auto sel=SendMessageW(sidebar,LB_GETCURSEL,0,0);if(sel>=0&&(finished||(size_t)sel<=unlocked)){indexLesson=(size_t)sel;render();}else SendMessageW(sidebar,LB_SETCURSEL,indexLesson,0);return 0;}
  if(LOWORD(wp)==2){MessageBoxW(w,Lessons()[indexLesson].tip.c_str(),L"Tip",MB_OK);return 0;}
@@ -82,6 +91,6 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
 int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
  if(!LoadLibraryW(L"Msftedit.dll"))return 2;
  WNDCLASSW wc{};wc.lpfnWndProc=proc;wc.hInstance=h;wc.lpszClassName=L"PowerFxAcademy";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);RegisterClassW(&wc);
- HWND w=CreateWindowW(wc.lpszClassName,L"Power Fx Academy",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,1010,660,nullptr,nullptr,h,nullptr);
+ HWND w=CreateWindowW(wc.lpszClassName,L"Power Fx Academy",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1010,660,nullptr,nullptr,h,nullptr);
  if(!w)return 1;ShowWindow(w,show);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){if(!IsDialogMessageW(w,&msg)){TranslateMessage(&msg);DispatchMessageW(&msg);}}return 0;
 }
