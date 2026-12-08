@@ -15,6 +15,7 @@ int main(){
  test(ExtraQuestions().size()==300,"independent exam count");
  test(RequiredFunctionMatches(L" round(1,2)",L"Round(1,2)"),"required function");
  test(!RequiredFunctionMatches(L"1",L"Round(1,2)"),"required function missing");
+ for(auto i:{2,3,5,6})test(!CanCompareResults(i,L"1+2"),"operator exercise cannot be bypassed by literal result");
  test(!CanCompareResults(7,L"Set(x,1)"),"behavior excluded");
  for(const auto& q:ExtraQuestions())test(!q.task.empty()&&!q.answer.empty(),"exam question fields");
  test(RequiredFunctionMatches(L"round(2,0)",L"Round(1,0)"),"required function");
