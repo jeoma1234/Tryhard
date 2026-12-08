@@ -7,7 +7,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: cmake -S . -B build
       - run: cmake --build build --config Release
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet publish engine/PowerFxHost.csproj -c Release -r win-x64 --self-contained true -o build/Release/engine
       - uses: actions/upload-artifact@v4
         with:
           name: PowerFxAcademy
-          path: build/Release/PowerFxAcademy.exe
+          path: build/Release/
