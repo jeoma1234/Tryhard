@@ -1,6 +1,6 @@
 # Leerroute — 300 lessen
 
-Ontwerpstatus: module 1 is geïmplementeerd; overige modules zijn geplande inhoud, nog geen uitvoerbare lessen. Na elke module volgt een examen.
+Alle 300 formuleopdrachten en 30 korte examens zijn opgenomen in src/Lessons.cpp en src/Practice.cpp. De controle is antwoordvergelijking, geen echte formule-uitvoering; projecten zijn formuleopdrachten, geen interactieve apps. Inhoud en build zijn nog niet volledig getest.
 
 ## 1. Basis
 1. Tekst
