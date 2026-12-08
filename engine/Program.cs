@@ -14,7 +14,7 @@ while ((line = Console.ReadLine()) != null)
         var formula = Encoding.UTF8.GetString(Convert.FromBase64String(line));
         bool typed = formula.StartsWith("TYPE\t", StringComparison.Ordinal);
         if (typed) formula = formula.Substring(5);
-        if (formula == "RESET_SESSION") { engine = NewSession(); Reply("OK","Sessie gewist"); continue; }
+        if (!typed && formula == "RESET_SESSION") { engine = NewSession(); Reply("OK","Sessie gewist"); continue; }
         if (!typed && formula.StartsWith("LET ", StringComparison.Ordinal)) {
             var split = formula.IndexOf('=',4);
             if (split < 5) { Reply("ERR","Gebruik LET naam = formule"); continue; }
@@ -33,14 +33,14 @@ while ((line = Console.ReadLine()) != null)
               var mutation=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*(Patch|Remove)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
               if(mutation.Success){
                 var name=mutation.Groups[2].Value;
-                var args=SplitStatements(mutation.Groups[3].Value, ',');
+                var mutationArgs=SplitStatements(mutation.Groups[3].Value, ',');
                 bool patch=mutation.Groups[1].Value.Equals("Patch",StringComparison.OrdinalIgnoreCase);
-                if(args.Count!=(patch?2:1))throw new Exception("Gebruik Patch(tabel, record, wijzigingen) of Remove(tabel, record).");
+                if(mutationArgs.Count!=(patch?2:1))throw new Exception("Gebruik Patch(tabel, record, wijzigingen) of Remove(tabel, record).");
                 if(engine.Eval(name) is not TableValue source)throw new Exception("Onbekende tabel.");
-                bool insert=patch&&args[0].Trim().Equals("Defaults("+name+")",StringComparison.OrdinalIgnoreCase);
-                var target=insert?null:engine.Eval(args[0]) as RecordValue;
+                bool insert=patch&&mutationArgs[0].Trim().Equals("Defaults("+name+")",StringComparison.OrdinalIgnoreCase);
+                var target=insert?null:engine.Eval(mutationArgs[0]) as RecordValue;
                 if(!insert&&target==null)throw new Exception("Record niet gevonden.");
-                var changes=patch?engine.Eval(args[1]) as RecordValue:null;
+                var changes=patch?engine.Eval(mutationArgs[1]) as RecordValue:null;
                 if(patch&&changes==null)throw new Exception("Wijzigingen moeten een record zijn.");
                 var rows=new List<string>();bool matched=false;RecordValue? updated=null;
                 foreach(var row in source.Rows){
