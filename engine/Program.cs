@@ -1,23 +1,26 @@
 using Microsoft.PowerFx;
 using Microsoft.PowerFx.Types;
 using System.Globalization;
-using System.Text.Json;
+using System.Text;
 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+Console.InputEncoding = Encoding.UTF8;
+Console.OutputEncoding = new UTF8Encoding(false);
 var engine = new RecalcEngine();
 string? line;
 while ((line = Console.ReadLine()) != null)
 {
     try
     {
-        var request = JsonSerializer.Deserialize<Request>(line) ?? throw new Exception("Missing request");
-        if (request.Reset) engine = new RecalcEngine();
-        if (request.Variables != null)
-            foreach (var item in request.Variables) engine.UpdateVariable(item.Key, item.Value);
-        var check = engine.Check(request.Formula);
-        if (!check.IsSuccess) { Console.WriteLine(JsonSerializer.Serialize(new { ok=false, error=string.Join("; ",check.Errors) })); continue; }
-        var result = engine.Eval(request.Formula);
-        Console.WriteLine(JsonSerializer.Serialize(new { ok=result is not ErrorValue, type=result.Type.ToString(), value=result.ToObject()?.ToString() }));
+        var formula = Encoding.UTF8.GetString(Convert.FromBase64String(line));
+        var check = engine.Check(formula);
+        if (!check.IsSuccess) { Reply("ERR",string.Join("; ",check.Errors)); continue; }
+        var result = engine.Eval(formula);
+        if (result is ErrorValue error) { Reply("ERR",string.Join("; ",error.Errors)); continue; }
+        if (result is NumberValue n) Reply("OK",n.Value.ToString("R",CultureInfo.InvariantCulture));
+        else if (result is StringValue s) Reply("OK",s.Value);
+        else if (result is BooleanValue b) Reply("OK",b.Value?"true":"false");
+        else Reply("OK",result.ToExpression());
     }
-    catch(Exception ex) { Console.WriteLine(JsonSerializer.Serialize(new { ok=false,error=ex.Message })); }
+    catch(Exception ex) { Reply("ERR",ex.Message); }
 }
-record Request(string Formula, bool Reset=false, Dictionary<string,double>? Variables=null);
+static void Reply(string status,string value) => Console.WriteLine(status+" "+Convert.ToBase64String(Encoding.UTF8.GetBytes(value)));
