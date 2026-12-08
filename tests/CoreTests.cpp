@@ -3,6 +3,8 @@
 #include "Grading.h"
 #include "QuestionBank.h"
 #include "Exam.h"
+#include "QuestionBank.h"
+#include "Grading.h"
 #include "MiniApps.h"
 #include <iostream>
 int main(){
@@ -16,6 +18,10 @@ int main(){
  test(RequiredFunctionMatches(L" round(1,2)",L"Round(1,2)"),"required function");
  test(!RequiredFunctionMatches(L"1",L"Round(1,2)"),"required function missing");
  test(!CanCompareResults(7,L"Set(x,1)"),"behavior excluded");
+ test(ExtraQuestions().size()==30,"independent question count");
+ for(const auto& q:ExtraQuestions())test(!q.task.empty()&&!q.answer.empty(),"exam question fields");
+ test(RequiredFunctionMatches(L"round(2,0)",L"Round(1,0)"),"required function");
+ test(!RequiredFunctionMatches(L"2",L"Round(1,0)"),"required function cannot be skipped");
  ExamSession exam;for(int i=0;i<5;++i)exam.submit(i<4);test(exam.passed(),"passing score");exam.reset();for(int i=0;i<5;++i)exam.submit(i<3);test(!exam.passed(),"failing score");
  MiniApps apps;apps.increment();test(apps.counter==1,"counter");apps.reset();test(apps.counter==0,"reset");apps.add(L"Test");apps.toggle(0);test(apps.tasks.size()==1&&apps.tasks[0].done,"tasks");
  return failures?1:0;
