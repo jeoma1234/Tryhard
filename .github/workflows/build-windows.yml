@@ -12,6 +12,7 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet publish engine/PowerFxHost.csproj -c Release -r win-x64 --self-contained true -o build/Release/engine
+      - run: ./tests/EngineSmoke.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: PowerFxAcademy
