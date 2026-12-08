@@ -11,7 +11,10 @@ $cases = @(
     @{ formula='CountRows(Products)'; expected='3' },
     @{ formula='Patch(Products,LookUp(Products,ID=1),{Price:950}); LookUp(Products,ID=1,Price)'; expected='950' },
     @{ formula='Remove(Products,LookUp(Products,ID=2)); CountRows(Products)'; expected='2' },
-    @{ formula='RESET_SESSION'; expected='Sessie gewist' }
+    @{ formula='Patch(Products,Defaults(Products),{ID:4,Name:"Monitor",Price:200}); CountRows(Products)'; expected='3' },
+    @{ formula='RemoveIf(Products,true); CountRows(Products)'; expected='0' },
+    @{ formula='RESET_SESSION'; expected='Sessie gewist' },
+    @{ formula='CountRows(Products)'; expected='3' }
 )
 $p = [System.Diagnostics.Process]::new()
 $p.StartInfo.FileName = (Resolve-Path $exe).Path
