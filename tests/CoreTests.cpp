@@ -1,5 +1,7 @@
 #include "Lessons.h"
 #include "Fx.h"
+#include "Grading.h"
+#include "QuestionBank.h"
 #include "Exam.h"
 #include "MiniApps.h"
 #include <iostream>
@@ -10,6 +12,10 @@ int main(){
  for(size_t i=0;i<lessons.size();++i){auto& l=lessons[i];test(!l.title.empty()&&!l.task.empty()&&!l.answer.empty(),"required lesson fields");test(CheckFormula(l.answer,l.answer),"reference answer");test((l.title.find(L"Examen")==0)==(i%11==10),"exam placement");}
  test(CheckFormula(L" ROUND( 1, 2 ) ",L"Round(1,2)"),"normalization");
  test(!CheckFormula(L"\"Hallo\"",L"\"hallo\""),"string case");
+ test(ExtraQuestions().size()==30,"independent exam count");
+ test(RequiredFunctionMatches(L" round(1,2)",L"Round(1,2)"),"required function");
+ test(!RequiredFunctionMatches(L"1",L"Round(1,2)"),"required function missing");
+ test(!CanCompareResults(7,L"Set(x,1)"),"behavior excluded");
  ExamSession exam;for(int i=0;i<5;++i)exam.submit(i<4);test(exam.passed(),"passing score");exam.reset();for(int i=0;i<5;++i)exam.submit(i<3);test(!exam.passed(),"failing score");
  MiniApps apps;apps.increment();test(apps.counter==1,"counter");apps.reset();test(apps.counter==0,"reset");apps.add(L"Test");apps.toggle(0);test(apps.tasks.size()==1&&apps.tasks[0].done,"tasks");
  return failures?1:0;
