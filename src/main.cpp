@@ -22,6 +22,10 @@ static std::wstring savePath;
 static HWND moduleLabel,runButton,modulePicker,searchBox,playButton;
 static bool playground=false,dashboard=false;
 static HWND homeButton,functionsBox,progressBar;
+static WNDPROC oldEditorProc;
+static HWND suggestions;
+static long prefixStart=0,prefixEnd=0;
+static bool inserting=false;
 static const wchar_t* functions[]={L"If(condition, then, else)",L"Switch(value, match, result)",L"Set(variable, value)",L"With(record, formula)",L"Filter(table, condition)",L"LookUp(table, condition)",L"Sort(table, formula)",L"Collect(collection, item)",L"ClearCollect(collection, item)",L"Patch(source, record, changes)",L"CountRows(table)",L"Sum(table, formula)",L"Text(value, format)",L"Value(text)",L"IsBlank(value)",L"Coalesce(value, fallback)",L"Notify(message, type)",L"Navigate(screen)",L"Round(number, digits)",L"Concat(table, formula)"};
 static std::vector<size_t> visibleLessons;
 static std::vector<std::wstring> drafts;
@@ -39,9 +43,26 @@ static bool isExam(){return indexLesson%11==10;}
 static size_t examQuestion(){return indexLesson-10+exam.answered*2;}
 static void examView(){if(examIndex!=indexLesson||exam.complete()){exam.reset();examIndex=indexLesson;}auto& q=Lessons()[examQuestion()];auto title=L"Examen "+std::to_wstring(indexLesson/11+1)+L" - Vraag "+std::to_wstring(exam.answered+1)+L"/5";SetWindowTextW(heading,title.c_str());SetWindowTextW(body,(L"Beantwoord zelfstandig. Minimaal 4 van 5 correct.\r\n\r\n"+q.task).c_str());SetWindowTextW(editor,L"");EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(check,L"Antwoord indienen");}
 static std::wstring readText(HWND h){int n=GetWindowTextLengthW(h);std::wstring s(n+1,L'\0');GetWindowTextW(h,s.data(),n+1);s.resize(n);return s;}
+static void suggest(){
+ if(!suggestions||inserting||coloring||dashboard||(!playground&&isExam()))return;
+ CHARRANGE sel{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&sel);auto s=readText(editor);
+ if(sel.cpMin!=sel.cpMax||sel.cpMin<0||size_t(sel.cpMin)>s.size()){ShowWindow(suggestions,SW_HIDE);return;}
+ prefixEnd=sel.cpMin;prefixStart=prefixEnd;while(prefixStart>0&&(iswalnum(s[prefixStart-1])||s[prefixStart-1]==L'_'))--prefixStart;
+ auto prefix=s.substr(prefixStart,prefixEnd-prefixStart);for(auto& ch:prefix)ch=towlower(ch);
+ SendMessageW(suggestions,LB_RESETCONTENT,0,0);
+ if(prefix.empty()){ShowWindow(suggestions,SW_HIDE);return;}
+ for(auto fn:functions){std::wstring name=fn;name=name.substr(0,name.find(L'('));for(auto& ch:name)ch=towlower(ch);if(name.rfind(prefix,0)==0)SendMessageW(suggestions,LB_ADDSTRING,0,(LPARAM)fn);}
+ if(SendMessageW(suggestions,LB_GETCOUNT,0,0)>0){SendMessageW(suggestions,LB_SETCURSEL,0,0);SetWindowPos(suggestions,HWND_TOP,300,300,440,125,SWP_NOACTIVATE|SWP_SHOWWINDOW);}else ShowWindow(suggestions,SW_HIDE);
+}
+static void acceptSuggestion(){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);if(i==LB_ERR)return;auto n=SendMessageW(suggestions,LB_GETTEXTLEN,i,0);std::wstring sig(n+1,L'\0');SendMessageW(suggestions,LB_GETTEXT,i,(LPARAM)sig.data());sig.resize(n);auto name=sig.substr(0,sig.find(L'('))+L"(";CHARRANGE r{prefixStart,prefixEnd};inserting=true;SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);SendMessageW(editor,EM_REPLACESEL,TRUE,(LPARAM)name.c_str());inserting=false;ShowWindow(suggestions,SW_HIDE);SetWindowTextW(feedback,sig.c_str());SetFocus(editor);}
+static LRESULT CALLBACK editorProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
+ if(m==WM_KEYDOWN&&suggestions&&IsWindowVisible(suggestions)){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);auto n=SendMessageW(suggestions,LB_GETCOUNT,0,0);if(wp==VK_DOWN||wp==VK_UP){SendMessageW(suggestions,LB_SETCURSEL,std::clamp<LRESULT>(i+(wp==VK_DOWN?1:-1),0,n-1),0);return 0;}if(wp==VK_TAB||wp==VK_RETURN){acceptSuggestion();return 0;}if(wp==VK_ESCAPE){ShowWindow(suggestions,SW_HIDE);return 0;}}
+ return CallWindowProcW(oldEditorProc,h,m,wp,lp);
+}
 static void saveDraft(){if(!playground&&!dashboard&&indexLesson<drafts.size())drafts[indexLesson]=readText(editor);}
 static void fillSidebar(){SendMessageW(sidebar,LB_RESETCONTENT,0,0);visibleLessons.clear();auto q=readText(searchBox);for(auto& ch:q)ch=towlower(ch);auto mod=SendMessageW(modulePicker,CB_GETCURSEL,0,0);for(size_t i=0;i<Lessons().size();++i){if(mod>0&&i/11!=(size_t)(mod-1))continue;auto name=Lessons()[i].title;auto lower=name;for(auto& ch:lower)ch=towlower(ch);if(!q.empty()&&lower.find(q)==std::wstring::npos)continue;visibleLessons.push_back(i);auto label=(i<unlocked||finished?L"[OK] ":i>unlocked?L"[Slot] ":L"> ")+name;SendMessageW(sidebar,LB_ADDSTRING,0,(LPARAM)label.c_str());if(i==indexLesson)SendMessageW(sidebar,LB_SETCURSEL,visibleLessons.size()-1,0);}}
 static void render(){
+ if(suggestions)ShowWindow(suggestions,SW_HIDE);inserting=true;
  playground=false;dashboard=false;ShowWindow(editor,SW_SHOW);ShowWindow(functionsBox,SW_SHOW);EnableWindow(runButton,TRUE);EnableWindow(check,!grading);SetWindowTextW(homeButton,L"Dashboard");SetWindowTextW(playButton,L"Playground");
  auto& l=Lessons()[indexLesson];
  SetWindowTextW(heading,l.title.c_str());
@@ -51,9 +72,9 @@ static void render(){
  SetWindowTextW(body,t.c_str());SetWindowTextW(editor,drafts[indexLesson].c_str());
  size_t done=finished?Lessons().size():unlocked;size_t exams=done/11;auto rank=exams>=30?L"Master":exams>=25?L"Diamond":exams>=20?L"Platinum":exams>=15?L"Gold":exams>=10?L"Silver":exams>=5?L"Bronze":L"Unranked";
  auto s=std::wstring(rank)+L" | XP: "+std::to_wstring((done-exams)*100+exams*300)+L" | Lessen: "+std::to_wstring(done-exams)+L"/300 | Examens: "+std::to_wstring(exams)+L"/30";SetWindowTextW(moduleLabel,(L"Module "+std::to_wstring(indexLesson/11+1)).c_str());
- SetWindowTextW(status,s.c_str());SendMessageW(progressBar,PBM_SETPOS,done,0);EnableWindow(hint,!l.tip.empty());SetWindowTextW(check,L"Controleer formule");EnableWindow(functionsBox,!isExam());if(isExam())examView();
+ SetWindowTextW(status,s.c_str());SendMessageW(progressBar,PBM_SETPOS,done,0);EnableWindow(hint,!l.tip.empty());SetWindowTextW(check,L"Controleer formule");EnableWindow(functionsBox,!isExam());if(isExam())examView();inserting=false;
 }
-static void showDashboard(){saveDraft();dashboard=true;playground=false;size_t done=finished?Lessons().size():unlocked;auto exams=done/11;auto msg=L"Welkom bij Power Fx Academy!\r\n\r\nLessen voltooid: "+std::to_wstring(done-exams)+L" / 300\r\nExamens behaald: "+std::to_wstring(exams)+L" / 30\r\n\r\nVolgende les: "+Lessons()[unlocked].title+L"\r\nKies Verder leren om te hervatten, of selecteer een vrijgespeelde les.";SetWindowTextW(heading,L"Jouw dashboard");SetWindowTextW(body,msg.c_str());ShowWindow(editor,SW_HIDE);ShowWindow(functionsBox,SW_HIDE);EnableWindow(check,FALSE);EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(homeButton,L"Verder leren");SetWindowTextW(feedback,L"");}
+static void showDashboard(){if(suggestions)ShowWindow(suggestions,SW_HIDE);saveDraft();dashboard=true;playground=false;size_t done=finished?Lessons().size():unlocked;auto exams=done/11;auto msg=L"Welkom bij Power Fx Academy!\r\n\r\nLessen voltooid: "+std::to_wstring(done-exams)+L" / 300\r\nExamens behaald: "+std::to_wstring(exams)+L" / 30\r\n\r\nVolgende les: "+Lessons()[unlocked].title+L"\r\nKies Verder leren om te hervatten, of selecteer een vrijgespeelde les.";SetWindowTextW(heading,L"Jouw dashboard");SetWindowTextW(body,msg.c_str());ShowWindow(editor,SW_HIDE);ShowWindow(functionsBox,SW_HIDE);EnableWindow(check,FALSE);EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(homeButton,L"Verder leren");SetWindowTextW(feedback,L"");}
 static HWND control(HWND parent,const wchar_t* cls,const wchar_t* title,DWORD style,int x,int y,int w,int h,int id=0){
  auto c=CreateWindowW(cls,title,WS_CHILD|WS_VISIBLE|style,x,y,w,h,parent,(HMENU)(INT_PTR)id,GetModuleHandleW(nullptr),nullptr);
  SendMessageW(c,WM_SETFONT,(WPARAM)uiFont,TRUE);return c;
@@ -78,6 +99,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  editor=control(w,MSFTEDIT_CLASS,L"",ES_MULTILINE|ES_AUTOVSCROLL|WS_VSCROLL|WS_BORDER|WS_TABSTOP,290,270,670,190,4);
  SendMessageW(editor,EM_SETBKGNDCOLOR,0,RGB(35,40,58));SendMessageW(editor,EM_SETEVENTMASK,0,ENM_CHANGE);
  SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);
+ suggestions=control(w,L"LISTBOX",L"",WS_BORDER|WS_VSCROLL|LBS_NOTIFY,300,300,440,125,11);ShowWindow(suggestions,SW_HIDE);oldEditorProc=(WNDPROC)SetWindowLongPtrW(editor,GWLP_WNDPROC,(LONG_PTR)editorProc);
  check=control(w,L"BUTTON",L"Controleer formule",WS_TABSTOP,290,475,190,38,1);
  hint=control(w,L"BUTTON",L"Toon tip",WS_TABSTOP,495,475,130,38,2);
  runButton=control(w,L"BUTTON",L"Uitvoeren",WS_TABSTOP,640,475,140,38,5);
@@ -103,12 +125,13 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  if(LOWORD(wp)==9){if(dashboard){indexLesson=unlocked;render();}else showDashboard();return 0;}
  if(LOWORD(wp)==10&&HIWORD(wp)==CBN_SELCHANGE){auto i=SendMessageW(functionsBox,CB_GETCURSEL,0,0);if(i>0&&i<=20&&(playground||!isExam())){std::wstring sig=functions[i-1];auto name=sig.substr(0,sig.find(L'('))+L"(";SendMessageW(editor,EM_REPLACESEL,TRUE,(LPARAM)name.c_str());SetFocus(editor);SetWindowTextW(feedback,sig.c_str());}SendMessageW(functionsBox,CB_SETCURSEL,0,0);return 0;}
  if((LOWORD(wp)==6&&HIWORD(wp)==CBN_SELCHANGE)||(LOWORD(wp)==7&&HIWORD(wp)==EN_CHANGE)){if(sidebar)fillSidebar();return 0;}
- if(LOWORD(wp)==8){if(playground){render();return 0;}saveDraft();dashboard=false;ShowWindow(editor,SW_SHOW);ShowWindow(functionsBox,SW_SHOW);EnableWindow(functionsBox,TRUE);EnableWindow(runButton,TRUE);SetWindowTextW(homeButton,L"Dashboard");playground=true;SetWindowTextW(heading,L"Power Fx Playground");SetWindowTextW(body,L"Experimenteer vrij met Power Fx. Klik Uitvoeren om het resultaat te bekijken. Deze modus geeft geen XP.");SetWindowTextW(editor,L"");EnableWindow(check,FALSE);EnableWindow(hint,FALSE);SetWindowTextW(playButton,L"Terug naar les");return 0;}
+ if(LOWORD(wp)==8){ShowWindow(suggestions,SW_HIDE);if(playground){render();return 0;}saveDraft();dashboard=false;ShowWindow(editor,SW_SHOW);ShowWindow(functionsBox,SW_SHOW);EnableWindow(functionsBox,TRUE);EnableWindow(runButton,TRUE);SetWindowTextW(homeButton,L"Dashboard");playground=true;SetWindowTextW(heading,L"Power Fx Playground");SetWindowTextW(body,L"Experimenteer vrij met Power Fx. Klik Uitvoeren om het resultaat te bekijken. Deze modus geeft geen XP.");SetWindowTextW(editor,L"");EnableWindow(check,FALSE);EnableWindow(hint,FALSE);SetWindowTextW(playButton,L"Terug naar les");return 0;}
  if(LOWORD(wp)==5){if(!playground&&(isExam()||dashboard))return 0;int n=GetWindowTextLengthW(editor);std::wstring code(n+1,L'\0');GetWindowTextW(editor,code.data(),n+1);code.resize(n);EnableWindow(runButton,FALSE);SetWindowTextW(feedback,L"Formule wordt uitgevoerd...");std::thread([w,code]{auto result=std::make_unique<EngineResult>(EvaluateFormula(code));if(PostMessageW(w,EngineDone,0,reinterpret_cast<LPARAM>(result.get())))result.release();}).detach();return 0;}
- if(LOWORD(wp)==4&&HIWORD(wp)==EN_CHANGE){highlight();return 0;}
+ if(LOWORD(wp)==4&&HIWORD(wp)==EN_CHANGE){if(!coloring){highlight();suggest();}return 0;}
+ if(LOWORD(wp)==11&&HIWORD(wp)==LBN_DBLCLK){acceptSuggestion();return 0;}
  if(LOWORD(wp)==3&&HIWORD(wp)==LBN_SELCHANGE){auto sel=SendMessageW(sidebar,LB_GETCURSEL,0,0);if(sel>=0&&(size_t)sel<visibleLessons.size()&&(finished||visibleLessons[sel]<=unlocked)){saveDraft();indexLesson=visibleLessons[sel];render();}else fillSidebar();return 0;}
  if(LOWORD(wp)==2){if(isExam()||dashboard||playground)return 0;MessageBoxW(w,Lessons()[indexLesson].tip.c_str(),L"Tip",MB_OK);return 0;}
- if(LOWORD(wp)==1){
+ if(LOWORD(wp)==1){ShowWindow(suggestions,SW_HIDE);
  if(playground||dashboard||grading)return 0;saveDraft();auto code=readText(editor);auto expected=Lessons()[isExam()?examQuestion():indexLesson].answer;auto lesson=indexLesson;grading=true;EnableWindow(check,FALSE);SetWindowTextW(feedback,L"Antwoord wordt gecontroleerd...");
  std::thread([w,code,expected,lesson]{auto r=std::make_unique<GradeResult>();r->lesson=lesson;r->correct=CheckFormula(code,expected);if(!r->correct){
  // Result equivalence is limited to introductory pure expressions. Later tasks require context or specific operations.
