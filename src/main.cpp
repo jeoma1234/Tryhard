@@ -165,7 +165,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  if(playground||dashboard||grading)return 0;saveDraft();auto code=readText(editor);auto expected=isExam()?currentExamQuestion().answer:Lessons()[indexLesson].answer;auto lesson=indexLesson;grading=true;EnableWindow(check,FALSE);SetWindowTextW(feedback,L"Antwoord wordt gecontroleerd...");
  std::thread([w,code,expected,lesson]{auto r=std::make_unique<GradeResult>();r->lesson=lesson;r->correct=CheckFormula(code,expected);if(!r->correct){
  // Result equivalence is limited to introductory pure expressions. Later tasks require context or specific operations.
- if(CanCompareResults(lesson,expected)&&RequiredFunctionMatches(code,expected)){auto actual=EvaluateFormula(code),target=EvaluateFormula(expected);r->correct=actual.ok&&target.ok&&actual.text==target.text;r->message=actual.ok?L"Het resultaat wijkt af van het verwachte antwoord.":actual.text;}
+ if(CanCompareResults(lesson,expected)&&RequiredFunctionMatches(code,expected)){auto actual=EvaluateFormula(L"TYPE\t"+code),target=EvaluateFormula(L"TYPE\t"+expected);r->correct=actual.ok&&target.ok&&actual.text==target.text;r->message=!actual.ok?actual.text:!target.ok?L"Deze opdracht kan nog niet automatisch worden uitgevoerd. Gebruik de gevraagde formule.":L"Het resultaat of gegevenstype wijkt af van het verwachte antwoord.";}
  else r->message=L"Controleer de gevraagde functie en syntax. Bij contextafhankelijke opdrachten wordt het voorbeeldantwoord gebruikt.";
  }if(PostMessageW(w,GradeDone,0,reinterpret_cast<LPARAM>(r.get())))r.release();}).detach();return 0;}
 
