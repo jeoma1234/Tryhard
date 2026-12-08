@@ -26,7 +26,10 @@ static size_t unlocked=0;
 static std::wstring savePath;
 static HWND moduleLabel,runButton,modulePicker,searchBox,playButton;
 static bool playground=false,dashboard=false;
-static bool largeText=false;
+static bool largeText=false, lightTheme=false;
+static COLORREF ink(){return lightTheme?RGB(25,32,45):RGB(232,235,245);}
+static COLORREF panel(){return lightTheme?RGB(255,255,255):RGB(35,40,58);}
+static COLORREF canvas(){return lightTheme?RGB(235,240,248):RGB(22,25,38);}
 static HWND homeButton,functionsBox,progressBar;
 static WNDPROC oldEditorProc;
 static HWND suggestions;
@@ -49,7 +52,7 @@ static ExamSession exam;
 static size_t examIndex=static_cast<size_t>(-1);
 
 static void save(){WritePrivateProfileStringW(L"Stats",L"Streak",std::to_wstring(streak).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Stats",L"BestStreak",std::to_wstring(bestStreak).c_str(),savePath.c_str());for(size_t i=0;i<mistakes.size();++i)if(mistakes[i])WritePrivateProfileStringW(L"Review",std::to_wstring(i).c_str(),std::to_wstring(mistakes[i]).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Stats",L"Attempts",std::to_wstring(attempts).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Stats",L"Correct",std::to_wstring(correctAttempts).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Progress",L"Lesson",std::to_wstring(unlocked).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Progress",L"Finished",finished?L"1":L"0",savePath.c_str());}
-static void highlight(){if(coloring)return;coloring=true;CHARRANGE old{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&old);int n=GetWindowTextLengthW(editor);std::wstring s(n+1,L'\0');GetWindowTextW(editor,s.data(),n+1);s.resize(n);SendMessageW(editor,WM_SETREDRAW,FALSE,0);auto paint=[](long a,long b,COLORREF color){CHARRANGE r{a,b};SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_COLOR;cf.crTextColor=color;SendMessageW(editor,EM_SETCHARFORMAT,SCF_SELECTION,(LPARAM)&cf);};paint(0,n,RGB(232,235,245));for(int i=0;i<n;){int a=i;if(s[i]==L'"'){++i;while(i<n){if(s[i++]==L'"'){if(i<n&&s[i]==L'"'){++i;continue;}break;}}paint(a,i,RGB(155,220,150));}else if(iswdigit(s[i])){while(i<n&&(iswdigit(s[i])||s[i]==L'.'))++i;paint(a,i,RGB(245,190,115));}else if(iswalpha(s[i])||s[i]==L'_'){while(i<n&&(iswalnum(s[i])||s[i]==L'_'))++i;int j=i;while(j<n&&iswspace(s[j]))++j;if(j<n&&s[j]==L'(')paint(a,i,RGB(145,180,255));}else ++i;}SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&old);SendMessageW(editor,WM_SETREDRAW,TRUE,0);InvalidateRect(editor,nullptr,TRUE);coloring=false;}
+static void highlight(){if(coloring)return;coloring=true;CHARRANGE old{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&old);int n=GetWindowTextLengthW(editor);std::wstring s(n+1,L'\0');GetWindowTextW(editor,s.data(),n+1);s.resize(n);SendMessageW(editor,WM_SETREDRAW,FALSE,0);auto paint=[](long a,long b,COLORREF color){CHARRANGE r{a,b};SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_COLOR;cf.crTextColor=color;SendMessageW(editor,EM_SETCHARFORMAT,SCF_SELECTION,(LPARAM)&cf);};paint(0,n,ink());for(int i=0;i<n;){int a=i;if(s[i]==L'"'){++i;while(i<n){if(s[i++]==L'"'){if(i<n&&s[i]==L'"'){++i;continue;}break;}}paint(a,i,lightTheme?RGB(0,110,45):RGB(155,220,150));}else if(iswdigit(s[i])){while(i<n&&(iswdigit(s[i])||s[i]==L'.'))++i;paint(a,i,lightTheme?RGB(150,75,0):RGB(245,190,115));}else if(iswalpha(s[i])||s[i]==L'_'){while(i<n&&(iswalnum(s[i])||s[i]==L'_'))++i;int j=i;while(j<n&&iswspace(s[j]))++j;if(j<n&&s[j]==L'(')paint(a,i,lightTheme?RGB(25,65,170):RGB(145,180,255));}else ++i;}SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&old);SendMessageW(editor,WM_SETREDRAW,TRUE,0);InvalidateRect(editor,nullptr,TRUE);coloring=false;}
 static size_t indexLesson=0;
 static bool isExam(){return indexLesson%11==10;}
 static size_t examQuestion(){return examQuestions[exam.answered];}
@@ -115,7 +118,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  codeFont=CreateFontW(-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");
  homeButton=control(w,L"BUTTON",L"Dashboard",WS_TABSTOP,24,18,240,32,9);
  miniButton=control(w,L"BUTTON",L"Mini-apps",WS_TABSTOP,24,52,115,28,12);control(w,L"BUTTON",L"Herhalen",WS_TABSTOP,144,52,120,28,13);
- control(w,L"BUTTON",L"Tekst +/-",WS_TABSTOP,24,80,240,26,14);
+ control(w,L"BUTTON",L"Tekst +/-",WS_TABSTOP,24,80,115,26,14);control(w,L"BUTTON",L"Thema",WS_TABSTOP,144,80,120,26,15);
  moduleLabel=control(w,L"STATIC",L"Module",0,24,80,0,0);
  modulePicker=control(w,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,24,100,240,350,6);SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)L"Alle modules");for(auto m:modules)SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)m);SendMessageW(modulePicker,CB_SETCURSEL,0,0);
  searchBox=control(w,L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,24,137,240,28,7);SendMessageW(searchBox,EM_SETCUEBANNER,TRUE,(LPARAM)L"Zoek les...");
@@ -137,13 +140,13 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  progressBar=control(w,PROGRESS_CLASSW,L"",0,24,555,930,10);SendMessageW(progressBar,PBM_SETRANGE32,0,330);
  status=control(w,L"STATIC",L"",0,24,570,930,35);
  wchar_t local[32768]{};DWORD len=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);std::filesystem::path dir=(len&&len<32768)?std::filesystem::path(local)/L"PowerFxAcademy":std::filesystem::current_path();std::error_code ec;std::filesystem::create_directories(dir,ec);savePath=(dir/L"progress.ini").wstring();unlocked=std::min<size_t>(GetPrivateProfileIntW(L"Progress",L"Lesson",0,savePath.c_str()),Lessons().size()-1);indexLesson=unlocked;finished=GetPrivateProfileIntW(L"Progress",L"Finished",0,savePath.c_str())!=0;
- for(size_t i=0;i<mistakes.size();++i)mistakes[i]=GetPrivateProfileIntW(L"Review",std::to_wstring(i).c_str(),0,savePath.c_str());streak=GetPrivateProfileIntW(L"Stats",L"Streak",0,savePath.c_str());bestStreak=GetPrivateProfileIntW(L"Stats",L"BestStreak",0,savePath.c_str());attempts=GetPrivateProfileIntW(L"Stats",L"Attempts",0,savePath.c_str());correctAttempts=GetPrivateProfileIntW(L"Stats",L"Correct",0,savePath.c_str());drafts.resize(Lessons().size());if(GetPrivateProfileIntW(L"Settings",L"LargeText",0,savePath.c_str()))SendMessageW(w,WM_COMMAND,14,0);render();showDashboard();return 0;}
+ for(size_t i=0;i<mistakes.size();++i)mistakes[i]=GetPrivateProfileIntW(L"Review",std::to_wstring(i).c_str(),0,savePath.c_str());streak=GetPrivateProfileIntW(L"Stats",L"Streak",0,savePath.c_str());bestStreak=GetPrivateProfileIntW(L"Stats",L"BestStreak",0,savePath.c_str());attempts=GetPrivateProfileIntW(L"Stats",L"Attempts",0,savePath.c_str());correctAttempts=GetPrivateProfileIntW(L"Stats",L"Correct",0,savePath.c_str());drafts.resize(Lessons().size());if(GetPrivateProfileIntW(L"Settings",L"LightTheme",0,savePath.c_str()))SendMessageW(w,WM_COMMAND,15,0);if(GetPrivateProfileIntW(L"Settings",L"LargeText",0,savePath.c_str()))SendMessageW(w,WM_COMMAND,14,0);render();showDashboard();return 0;}
  case WM_CTLCOLORSTATIC:
  case WM_CTLCOLOREDIT:
  case WM_CTLCOLORLISTBOX:{
- HDC dc=(HDC)wp;SetTextColor(dc,RGB(232,235,245));
+ HDC dc=(HDC)wp;SetTextColor(dc,ink());
  bool input=(HWND)lp==editor||(HWND)lp==body||(HWND)lp==sidebar;
- SetBkColor(dc,input?RGB(35,40,58):RGB(22,25,38));
+ SetBkColor(dc,input?panel():canvas());
  return (LRESULT)(input?field:bg);}
  case WM_GETMINMAXINFO:{auto p=(MINMAXINFO*)lp;p->ptMinTrackSize={1010,660};return 0;}
  case WM_SIZE:{if(!editor||wp==SIZE_MINIMIZED)return 0;int width=LOWORD(lp),height=HIWORD(lp),right=width-314;MoveWindow(sidebar,24,175,240,height-235,TRUE);MoveWindow(heading,290,18,right,40,TRUE);MoveWindow(body,290,75,right,150,TRUE);MoveWindow(editor,290,270,right,height-430,TRUE);MoveWindow(check,290,height-145,190,38,TRUE);MoveWindow(hint,495,height-145,130,38,TRUE);MoveWindow(runButton,640,height-145,140,38,TRUE);MoveWindow(playButton,795,height-145,140,38,TRUE);MoveWindow(feedback,290,height-100,right,55,TRUE);MoveWindow(progressBar,24,height-52,width-48,8,TRUE);MoveWindow(status,24,height-40,width-48,30,TRUE);MoveWindow(functionsBox,290,235,right,300,TRUE);return 0;}
@@ -151,6 +154,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  case GradeDone:{std::unique_ptr<GradeResult> r(reinterpret_cast<GradeResult*>(lp));grading=false;EnableWindow(check,!playground&&!dashboard);if(playground||dashboard||indexLesson!=r->lesson)return 0;++attempts;if(r->correct){++streak;bestStreak=std::max(bestStreak,streak);++correctAttempts;if(mistakes[indexLesson])--mistakes[indexLesson];}else {streak=0;++mistakes[indexLesson];}WritePrivateProfileStringW(L"Review",std::to_wstring(indexLesson).c_str(),std::to_wstring(mistakes[indexLesson]).c_str(),savePath.c_str());save();if(isExam()){exam.submit(r->correct);if(!exam.complete()){examView();SetWindowTextW(feedback,L"Antwoord geregistreerd.");return 0;}auto score=std::to_wstring(exam.correct)+L"/5";if(!exam.passed()){MessageBoxW(w,(L"Score: "+score+L". Oefen opnieuw en probeer nogmaals.").c_str(),L"Examen niet behaald",MB_OK);exam.reset();shuffleExam();examView();return 0;}MessageBoxW(w,(L"Score: "+score).c_str(),L"Examen behaald",MB_OK);}else if(!r->correct){SetWindowTextW(feedback,r->message.c_str());return 0;}if(indexLesson==unlocked&&!finished){if(indexLesson+1==Lessons().size())finished=true;else ++unlocked;save();}if(indexLesson+1<Lessons().size())++indexLesson;render();SetWindowTextW(feedback,L"Correct! Voortgang opgeslagen.");return 0;}
  case EngineDone:{std::unique_ptr<EngineResult> result(reinterpret_cast<EngineResult*>(lp));EnableWindow(runButton,TRUE);auto msg=(result->ok?L"Resultaat: ":L"Engine: ")+result->text;SetWindowTextW(feedback,msg.c_str());return 0;}
  case WM_COMMAND:
+ if(LOWORD(wp)==15){lightTheme=!lightTheme;DeleteObject(bg);DeleteObject(field);bg=CreateSolidBrush(canvas());field=CreateSolidBrush(panel());SendMessageW(editor,EM_SETBKGNDCOLOR,0,panel());highlight();RedrawWindow(w,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);WritePrivateProfileStringW(L"Settings",L"LightTheme",lightTheme?L"1":L"0",savePath.c_str());return 0;}
  if(LOWORD(wp)==14){largeText=!largeText;auto old=codeFont;codeFont=CreateFontW(largeText?-25:-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);DeleteObject(old);WritePrivateProfileStringW(L"Settings",L"LargeText",largeText?L"1":L"0",savePath.c_str());return 0;}
  if(LOWORD(wp)==12){openMini(w);return 0;}
  if(grading&&(LOWORD(wp)==3||LOWORD(wp)==8||LOWORD(wp)==9||LOWORD(wp)==12||LOWORD(wp)==13))return 0;
