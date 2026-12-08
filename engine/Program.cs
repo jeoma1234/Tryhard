@@ -24,9 +24,18 @@ while ((line = Console.ReadLine()) != null)
             if(value is ErrorValue e) { Reply("ERR",string.Join("; ",e.Errors)); continue; }
             engine.UpdateVariable(name,value); Reply("OK",value.ToExpression()); continue;
         }
-        var check = engine.Check(formula);
+        var evaluator = typed ? new RecalcEngine() : engine;
+        if (!typed) {
+            var set = System.Text.RegularExpressions.Regex.Match(formula, @"^\s*Set\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*;?\s*$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Singleline);
+            if(set.Success) {
+                var value = engine.Eval(set.Groups[2].Value);
+                if(value is ErrorValue err) { Reply("ERR",string.Join("; ",err.Errors)); continue; }
+                engine.UpdateVariable(set.Groups[1].Value,value); Reply("OK",value.ToExpression()); continue;
+            }
+        }
+        var check = evaluator.Check(formula);
         if (!check.IsSuccess) { Reply("ERR",string.Join("; ",check.Errors)); continue; }
-        var result = engine.Eval(formula);
+        var result = evaluator.Eval(formula);
         if (result is ErrorValue error) { Reply("ERR",string.Join("; ",error.Errors)); continue; }
         if (typed) { Reply("OK",result.Type.ToString()+"\t"+result.ToExpression()); continue; }
         if (result is NumberValue n) Reply("OK",n.Value.ToString("R",CultureInfo.InvariantCulture));
