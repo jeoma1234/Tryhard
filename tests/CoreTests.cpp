@@ -1,0 +1,16 @@
+#include "Lessons.h"
+#include "Fx.h"
+#include "Exam.h"
+#include "MiniApps.h"
+#include <iostream>
+int main(){
+ int failures=0;
+ auto test=[&](bool ok,const char* name){if(!ok){std::cerr<<name<<" failed\n";++failures;}};
+ const auto& lessons=Lessons();test(lessons.size()==330,"lesson count");
+ for(size_t i=0;i<lessons.size();++i){auto& l=lessons[i];test(!l.title.empty()&&!l.task.empty()&&!l.answer.empty(),"required lesson fields");test(CheckFormula(l.answer,l.answer),"reference answer");test((l.title.find(L"Examen")==0)==(i%11==10),"exam placement");}
+ test(CheckFormula(L" ROUND( 1, 2 ) ",L"Round(1,2)"),"normalization");
+ test(!CheckFormula(L"\"Hallo\"",L"\"hallo\""),"string case");
+ ExamSession exam;for(int i=0;i<5;++i)exam.submit(i<4);test(exam.passed(),"passing score");exam.reset();for(int i=0;i<5;++i)exam.submit(i<3);test(!exam.passed(),"failing score");
+ MiniApps apps;apps.increment();test(apps.counter==1,"counter");apps.reset();test(apps.counter==0,"reset");apps.add(L"Test");apps.toggle(0);test(apps.tasks.size()==1&&apps.tasks[0].done,"tasks");
+ return failures?1:0;
+}
