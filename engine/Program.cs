@@ -27,9 +27,37 @@ while ((line = Console.ReadLine()) != null)
         var evaluator = typed ? new RecalcEngine() : engine;
         if (!typed) {
           var statements = SplitStatements(formula);
-          if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext|Collect|ClearCollect|RemoveIf)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
+          if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext|Collect|ClearCollect|RemoveIf|Remove|Patch)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
             FormulaValue? last=null;
             foreach(var statement in statements) {
+              var mutation=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*(Patch|Remove)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
+              if(mutation.Success){
+                var name=mutation.Groups[2].Value;
+                var args=SplitStatements(mutation.Groups[3].Value, ',');
+                bool patch=mutation.Groups[1].Value.Equals("Patch",StringComparison.OrdinalIgnoreCase);
+                if(args.Count!=(patch?2:1))throw new Exception("Gebruik Patch(tabel, record, wijzigingen) of Remove(tabel, record).");
+                if(engine.Eval(name) is not TableValue source)throw new Exception("Onbekende tabel.");
+                bool insert=patch&&args[0].Trim().Equals("Defaults("+name+")",StringComparison.OrdinalIgnoreCase);
+                var target=insert?null:engine.Eval(args[0]) as RecordValue;
+                if(!insert&&target==null)throw new Exception("Record niet gevonden.");
+                var changes=patch?engine.Eval(args[1]) as RecordValue:null;
+                if(patch&&changes==null)throw new Exception("Wijzigingen moeten een record zijn.");
+                var rows=new List<string>();bool matched=false;RecordValue? updated=null;
+                foreach(var row in source.Rows){
+                  if(!row.IsValue)throw new Exception("Tabel bevat een ongeldig record.");
+                  var record=row.Value;
+                  if(!insert&&!matched&&record.ToExpression()==target!.ToExpression()){
+                    matched=true;
+                    if(patch){updated=engine.Eval("Patch("+record.ToExpression()+","+changes!.ToExpression()+")") as RecordValue;
+                      if(updated==null)throw new Exception("Patch mislukt.");rows.Add(updated.ToExpression());}
+                  }else rows.Add(record.ToExpression());
+                }
+                if(insert){updated=changes;rows.Add(changes!.ToExpression());}
+                if(!insert&&!matched)throw new Exception("Record niet gevonden in tabel.");
+                var next=engine.Eval(rows.Count==0?"FirstN("+name+",0)":"Table("+string.Join(",",rows)+")");
+                if(next is not TableValue)throw new Exception("Ongeldige tabel na wijziging.");
+                engine.UpdateVariable(name,next);last=patch?updated:next;continue;
+              }
               var remove=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*RemoveIf\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
               if(remove.Success) {
                 var name=remove.Groups[1].Value;
@@ -80,7 +108,7 @@ while ((line = Console.ReadLine()) != null)
 }
 static void Reply(string status,string value) => Console.WriteLine(status+" "+Convert.ToBase64String(Encoding.UTF8.GetBytes(value)));
 
-static List<string> SplitStatements(string source) {
+static List<string> SplitStatements(string source, char separator=';') {
     var parts=new List<string>(); int depth=0,start=0; bool quoted=false;
     for(int i=0;i<source.Length;i++){
         char c=source[i];
@@ -88,7 +116,7 @@ static List<string> SplitStatements(string source) {
         if(quoted)continue;
         if(c=='('||c=='{'||c=='[')depth++;
         if(c==')'||c=='}'||c==']')depth--;
-        if(c==';'&&depth==0){var part=source.Substring(start,i-start).Trim();if(part.Length>0)parts.Add(part);start=i+1;}
+        if(c==separator&&depth==0){var part=source.Substring(start,i-start).Trim();if(part.Length>0)parts.Add(part);start=i+1;}
     }
     var tail=source.Substring(start).Trim();if(tail.Length>0)parts.Add(tail);
     return parts;
