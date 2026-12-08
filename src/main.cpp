@@ -19,6 +19,7 @@
 #include <random>
 #include <array>
 #include "MiniApps.h"
+#include "Studio.h"
 static HWND heading,body,editor,status,check,hint,sidebar,feedback;
 static HFONT titleFont,codeFont,uiFont;
 static HBRUSH bg,field;
@@ -135,6 +136,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  titleFont=CreateFontW(-27,0,0,0,FW_BOLD,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
  codeFont=CreateFontW(-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");
  homeButton=control(w,L"BUTTON",L"Dashboard",WS_TABSTOP,24,18,240,32,9);
+ control(w,L"BUTTON",L"App Studio",WS_TABSTOP,290,235,140,28,16);
  miniButton=control(w,L"BUTTON",L"Mini-apps",WS_TABSTOP,24,52,115,28,12);control(w,L"BUTTON",L"Herhalen",WS_TABSTOP,144,52,120,28,13);
  control(w,L"BUTTON",L"Tekst +/-",WS_TABSTOP,24,80,115,26,14);control(w,L"BUTTON",L"Thema",WS_TABSTOP,144,80,120,26,15);
  moduleLabel=control(w,L"STATIC",L"Module",0,24,80,0,0);
@@ -175,6 +177,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  case WM_COMMAND:
  if(LOWORD(wp)==15){lightTheme=!lightTheme;DeleteObject(bg);DeleteObject(field);bg=CreateSolidBrush(canvas());field=CreateSolidBrush(panel());SendMessageW(editor,EM_SETBKGNDCOLOR,0,panel());highlight();RedrawWindow(w,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);WritePrivateProfileStringW(L"Settings",L"LightTheme",lightTheme?L"1":L"0",savePath.c_str());return 0;}
  if(LOWORD(wp)==14){largeText=!largeText;auto old=codeFont;codeFont=CreateFontW(largeText?-25:-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);DeleteObject(old);WritePrivateProfileStringW(L"Settings",L"LargeText",largeText?L"1":L"0",savePath.c_str());return 0;}
+ if(LOWORD(wp)==16){if(!grading&&!isExam())Studio::open(w,std::filesystem::path(savePath).parent_path()/L"studio.bin");return 0;}
  if(LOWORD(wp)==12){if(!grading&&!isExam())openMini(w);return 0;}
  if(grading&&(LOWORD(wp)==3||LOWORD(wp)==8||LOWORD(wp)==9||LOWORD(wp)==12||LOWORD(wp)==13))return 0;
  if(LOWORD(wp)==13){if(grading)return 0;saveDraft();size_t best=0;unsigned score=0;for(size_t i=0;i<=unlocked;++i)if(i%11!=10&&mistakes[i]>score){best=i;score=mistakes[i];}if(!score){MessageBoxW(w,L"Nog geen lessen om gericht te herhalen.",L"Herhaling",MB_OK);return 0;}indexLesson=best;render();return 0;}
