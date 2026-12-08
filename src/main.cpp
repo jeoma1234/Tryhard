@@ -4,6 +4,7 @@
 #include <commctrl.h>
 #include <cwctype>
 #include <filesystem>
+#include <fstream>
 #include <algorithm>
 #include <vector>
 #include <string>
@@ -78,7 +79,7 @@ static LRESULT CALLBACK editorProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
  if(m==WM_KEYDOWN&&suggestions&&IsWindowVisible(suggestions)){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);auto n=SendMessageW(suggestions,LB_GETCOUNT,0,0);if(wp==VK_DOWN||wp==VK_UP){SendMessageW(suggestions,LB_SETCURSEL,std::clamp<LRESULT>(i+(wp==VK_DOWN?1:-1),0,n-1),0);return 0;}if(wp==VK_TAB||wp==VK_RETURN){acceptSuggestion();return 0;}if(wp==VK_ESCAPE){ShowWindow(suggestions,SW_HIDE);return 0;}}
  return CallWindowProcW(oldEditorProc,h,m,wp,lp);
 }
-static void saveDraft(){if(!playground&&!dashboard&&indexLesson<drafts.size())drafts[indexLesson]=readText(editor);}
+static void saveDraft(){if(!playground&&!dashboard&&!isExam()&&indexLesson<drafts.size()){drafts[indexLesson]=readText(editor);auto path=std::filesystem::path(savePath).parent_path()/(L"lesson-"+std::to_wstring(indexLesson)+L".fx");std::ofstream out(path,std::ios::binary|std::ios::trunc);auto& value=drafts[indexLesson];out.write(reinterpret_cast<const char*>(value.data()),value.size()*sizeof(wchar_t));}}
 static void fillSidebar(){SendMessageW(sidebar,LB_RESETCONTENT,0,0);visibleLessons.clear();auto q=readText(searchBox);for(auto& ch:q)ch=towlower(ch);auto mod=SendMessageW(modulePicker,CB_GETCURSEL,0,0);for(size_t i=0;i<Lessons().size();++i){if(mod>0&&i/11!=(size_t)(mod-1))continue;auto name=Lessons()[i].title;auto lower=name;for(auto& ch:lower)ch=towlower(ch);if(!q.empty()&&lower.find(q)==std::wstring::npos)continue;visibleLessons.push_back(i);auto label=(i<unlocked||finished?L"[OK] ":i>unlocked?L"[Slot] ":L"> ")+name;SendMessageW(sidebar,LB_ADDSTRING,0,(LPARAM)label.c_str());if(i==indexLesson)SendMessageW(sidebar,LB_SETCURSEL,visibleLessons.size()-1,0);}}
 static void render(){
  if(suggestions)ShowWindow(suggestions,SW_HIDE);inserting=true;
@@ -93,7 +94,7 @@ static void render(){
  auto s=std::wstring(rank)+L" | XP: "+std::to_wstring((done-exams)*100+exams*300)+L" | Lessen: "+std::to_wstring(done-exams)+L"/300 | Examens: "+std::to_wstring(exams)+L"/30";SetWindowTextW(moduleLabel,(L"Module "+std::to_wstring(indexLesson/11+1)).c_str());
  SetWindowTextW(status,s.c_str());SendMessageW(progressBar,PBM_SETPOS,done,0);EnableWindow(hint,!l.tip.empty());SetWindowTextW(check,L"Controleer formule");EnableWindow(functionsBox,!isExam());if(isExam())examView();inserting=false;
 }
-static void showDashboard(){if(suggestions)ShowWindow(suggestions,SW_HIDE);saveDraft();dashboard=true;playground=false;size_t done=finished?Lessons().size():unlocked;auto exams=done/11;auto msg=L"Welkom bij Power Fx Academy!\r\n\r\nLessen voltooid: "+std::to_wstring(done-exams)+L" / 300\r\nExamens behaald: "+std::to_wstring(exams)+L" / 30\r\n\r\nVolgende les: "+Lessons()[unlocked].title+L"\r\nKies Verder leren om te hervatten, of selecteer een vrijgespeelde les.";SetWindowTextW(heading,L"Jouw dashboard");SetWindowTextW(body,msg.c_str());ShowWindow(editor,SW_HIDE);ShowWindow(functionsBox,SW_HIDE);EnableWindow(check,FALSE);EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(homeButton,L"Verder leren");SetWindowTextW(feedback,L"");}
+static void showDashboard(){if(suggestions)ShowWindow(suggestions,SW_HIDE);saveDraft();dashboard=true;playground=false;size_t done=finished?Lessons().size():unlocked;auto exams=done/11;auto msg=L"Welkom bij Power Fx Academy!\r\n\r\nLessen voltooid: "+std::to_wstring(done-exams)+L" / 300\r\nExamens behaald: "+std::to_wstring(exams)+L" / 30\r\n\r\nPogingen: "+std::to_wstring(attempts)+L" | Correct: "+std::to_wstring(correctAttempts)+L"\r\nBeste reeks: "+std::to_wstring(bestStreak)+L"\r\nLevel: "+std::to_wstring(1+done/5)+L"\r\n\r\nVolgende les: "+(finished?std::wstring(L"Alle modules voltooid!"):Lessons()[unlocked].title)+L"\r\nKies Verder leren om te hervatten, of selecteer een vrijgespeelde les.";SetWindowTextW(heading,L"Jouw dashboard");SetWindowTextW(body,msg.c_str());ShowWindow(editor,SW_HIDE);ShowWindow(functionsBox,SW_HIDE);EnableWindow(check,FALSE);EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(homeButton,L"Verder leren");SetWindowTextW(feedback,L"");}
 static MiniApps mini;
 static HWND miniValue,miniInput,miniList,miniFormula,miniResult,miniPrice,miniProject;
 static bool miniApply=false;
@@ -140,7 +141,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  progressBar=control(w,PROGRESS_CLASSW,L"",0,24,555,930,10);SendMessageW(progressBar,PBM_SETRANGE32,0,330);
  status=control(w,L"STATIC",L"",0,24,570,930,35);
  wchar_t local[32768]{};DWORD len=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);std::filesystem::path dir=(len&&len<32768)?std::filesystem::path(local)/L"PowerFxAcademy":std::filesystem::current_path();std::error_code ec;std::filesystem::create_directories(dir,ec);savePath=(dir/L"progress.ini").wstring();unlocked=std::min<size_t>(GetPrivateProfileIntW(L"Progress",L"Lesson",0,savePath.c_str()),Lessons().size()-1);indexLesson=unlocked;finished=GetPrivateProfileIntW(L"Progress",L"Finished",0,savePath.c_str())!=0;
- for(size_t i=0;i<mistakes.size();++i)mistakes[i]=GetPrivateProfileIntW(L"Review",std::to_wstring(i).c_str(),0,savePath.c_str());streak=GetPrivateProfileIntW(L"Stats",L"Streak",0,savePath.c_str());bestStreak=GetPrivateProfileIntW(L"Stats",L"BestStreak",0,savePath.c_str());attempts=GetPrivateProfileIntW(L"Stats",L"Attempts",0,savePath.c_str());correctAttempts=GetPrivateProfileIntW(L"Stats",L"Correct",0,savePath.c_str());drafts.resize(Lessons().size());if(GetPrivateProfileIntW(L"Settings",L"LightTheme",0,savePath.c_str()))SendMessageW(w,WM_COMMAND,15,0);if(GetPrivateProfileIntW(L"Settings",L"LargeText",0,savePath.c_str()))SendMessageW(w,WM_COMMAND,14,0);render();showDashboard();return 0;}
+ for(size_t i=0;i<mistakes.size();++i)mistakes[i]=GetPrivateProfileIntW(L"Review",std::to_wstring(i).c_str(),0,savePath.c_str());streak=GetPrivateProfileIntW(L"Stats",L"Streak",0,savePath.c_str());bestStreak=GetPrivateProfileIntW(L"Stats",L"BestStreak",0,savePath.c_str());attempts=GetPrivateProfileIntW(L"Stats",L"Attempts",0,savePath.c_str());correctAttempts=GetPrivateProfileIntW(L"Stats",L"Correct",0,savePath.c_str());drafts.resize(Lessons().size());for(size_t i=0;i<drafts.size();++i){auto path=std::filesystem::path(savePath).parent_path()/(L"lesson-"+std::to_wstring(i)+L".fx");std::error_code e;auto bytes=std::filesystem::file_size(path,e);if(!e&&bytes<=16000&&bytes%sizeof(wchar_t)==0){std::ifstream in(path,std::ios::binary);drafts[i].resize(bytes/sizeof(wchar_t));if(!in.read(reinterpret_cast<char*>(drafts[i].data()),bytes))drafts[i].clear();}}if(GetPrivateProfileIntW(L"Settings",L"LightTheme",0,savePath.c_str()))SendMessageW(w,WM_COMMAND,15,0);if(GetPrivateProfileIntW(L"Settings",L"LargeText",0,savePath.c_str()))SendMessageW(w,WM_COMMAND,14,0);render();showDashboard();return 0;}
  case WM_CTLCOLORSTATIC:
  case WM_CTLCOLOREDIT:
  case WM_CTLCOLORLISTBOX:{
@@ -177,6 +178,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  }if(PostMessageW(w,GradeDone,0,reinterpret_cast<LPARAM>(r.get())))r.release();}).detach();return 0;}
 
  break;
+ case WM_CLOSE:saveDraft();DestroyWindow(w);return 0;
  case WM_DESTROY:DeleteObject(bg);DeleteObject(field);DeleteObject(uiFont);DeleteObject(titleFont);DeleteObject(codeFont);PostQuitMessage(0);return 0;
  }return DefWindowProcW(w,m,wp,lp);
 }
