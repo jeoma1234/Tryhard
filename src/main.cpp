@@ -13,6 +13,9 @@
 #include "EngineClient.h"
 #include <thread>
 #include <memory>
+#include <random>
+#include <array>
+#include "MiniApps.h"
 static HWND heading,body,editor,status,check,hint,sidebar,feedback;
 static HFONT titleFont,codeFont,uiFont;
 static HBRUSH bg,field;
@@ -26,22 +29,26 @@ static WNDPROC oldEditorProc;
 static HWND suggestions;
 static long prefixStart=0,prefixEnd=0;
 static bool inserting=false;
-static const wchar_t* functions[]={L"If(condition, then, else)",L"Switch(value, match, result)",L"Set(variable, value)",L"With(record, formula)",L"Filter(table, condition)",L"LookUp(table, condition)",L"Sort(table, formula)",L"Collect(collection, item)",L"ClearCollect(collection, item)",L"Patch(source, record, changes)",L"CountRows(table)",L"Sum(table, formula)",L"Text(value, format)",L"Value(text)",L"IsBlank(value)",L"Coalesce(value, fallback)",L"Notify(message, type)",L"Navigate(screen)",L"Round(number, digits)",L"Concat(table, formula)"};
+static const wchar_t* functions[]={L"If(condition, then, else)",L"Switch(value, match, result)",L"Set(variable, value)",L"With(record, formula)",L"Filter(table, condition)",L"LookUp(table, condition)",L"Sort(table, formula)",L"Collect(collection, item)",L"ClearCollect(collection, item)",L"Patch(source, record, changes)",L"CountRows(table)",L"Sum(table, formula)",L"Text(value, format)",L"Value(text)",L"IsBlank(value)",L"Coalesce(value, fallback)",L"Notify(message, type)",L"Navigate(screen)",L"Round(number, digits)",L"Concat(table, formula)",L"Average(table, formula)",L"Min(table, formula)",L"Max(table, formula)",L"Left(text, count)",L"Right(text, count)",L"Mid(text, start, count)",L"Len(text)",L"Trim(text)",L"Lower(text)",L"Upper(text)",L"Today()",L"Now()",L"Date(year, month, day)",L"DateAdd(date, amount, unit)",L"IsEmpty(table)",L"First(table)",L"Last(table)",L"Distinct(table, formula)",L"AddColumns(table, name, formula)",L"ShowColumns(table, column)",L"ForAll(table, formula)",L"IfError(value, fallback)",L"Remove(source, record)",L"UpdateIf(source, condition, changes)",L"Reset(control)",L"SubmitForm(form)",L"NewForm(form)",L"EditForm(form)",L"Back()",L"Sequence(count)"};
 static std::vector<size_t> visibleLessons;
 static std::vector<std::wstring> drafts;
 static const wchar_t* modules[]={L"Basis",L"Rekenen",L"Tekst",L"Logica",L"Variabelen",L"Controls",L"Datatypes",L"Datum en tijd",L"Records",L"Tabellen",L"Collecties",L"Filteren",L"Sorteren",L"Transformaties",L"Iteraties",L"Galleries",L"Formulieren",L"Validatie",L"Patch",L"Navigatie",L"Fouten",L"SharePoint",L"Dataverse",L"Delegation",L"Componenten",L"Named formulas",L"Performance",L"Architectuur",L"Projecten",L"Eindproject"};
 static constexpr UINT EngineDone=WM_APP+1, GradeDone=WM_APP+2;
 struct GradeResult{size_t lesson;bool correct;std::wstring message;};
 static bool grading=false;
+static std::array<size_t,5> examQuestions{};
+static unsigned attempts=0,correctAttempts=0;
+static HWND miniButton;
 static ExamSession exam;
 static size_t examIndex=static_cast<size_t>(-1);
 
-static void save(){WritePrivateProfileStringW(L"Progress",L"Lesson",std::to_wstring(unlocked).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Progress",L"Finished",finished?L"1":L"0",savePath.c_str());}
+static void save(){WritePrivateProfileStringW(L"Stats",L"Attempts",std::to_wstring(attempts).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Stats",L"Correct",std::to_wstring(correctAttempts).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Progress",L"Lesson",std::to_wstring(unlocked).c_str(),savePath.c_str());WritePrivateProfileStringW(L"Progress",L"Finished",finished?L"1":L"0",savePath.c_str());}
 static void highlight(){if(coloring)return;coloring=true;CHARRANGE old{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&old);int n=GetWindowTextLengthW(editor);std::wstring s(n+1,L'\0');GetWindowTextW(editor,s.data(),n+1);s.resize(n);SendMessageW(editor,WM_SETREDRAW,FALSE,0);auto paint=[](long a,long b,COLORREF color){CHARRANGE r{a,b};SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_COLOR;cf.crTextColor=color;SendMessageW(editor,EM_SETCHARFORMAT,SCF_SELECTION,(LPARAM)&cf);};paint(0,n,RGB(232,235,245));for(int i=0;i<n;){int a=i;if(s[i]==L'"'){++i;while(i<n){if(s[i++]==L'"'){if(i<n&&s[i]==L'"'){++i;continue;}break;}}paint(a,i,RGB(155,220,150));}else if(iswdigit(s[i])){while(i<n&&(iswdigit(s[i])||s[i]==L'.'))++i;paint(a,i,RGB(245,190,115));}else if(iswalpha(s[i])||s[i]==L'_'){while(i<n&&(iswalnum(s[i])||s[i]==L'_'))++i;int j=i;while(j<n&&iswspace(s[j]))++j;if(j<n&&s[j]==L'(')paint(a,i,RGB(145,180,255));}else ++i;}SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&old);SendMessageW(editor,WM_SETREDRAW,TRUE,0);InvalidateRect(editor,nullptr,TRUE);coloring=false;}
 static size_t indexLesson=0;
 static bool isExam(){return indexLesson%11==10;}
-static size_t examQuestion(){return indexLesson-10+exam.answered*2;}
-static void examView(){if(examIndex!=indexLesson||exam.complete()){exam.reset();examIndex=indexLesson;}auto& q=Lessons()[examQuestion()];auto title=L"Examen "+std::to_wstring(indexLesson/11+1)+L" - Vraag "+std::to_wstring(exam.answered+1)+L"/5";SetWindowTextW(heading,title.c_str());SetWindowTextW(body,(L"Beantwoord zelfstandig. Minimaal 4 van 5 correct.\r\n\r\n"+q.task).c_str());SetWindowTextW(editor,L"");EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(check,L"Antwoord indienen");}
+static size_t examQuestion(){return examQuestions[exam.answered];}
+static void shuffleExam(){std::array<size_t,10> pool{};for(size_t i=0;i<10;++i)pool[i]=indexLesson-10+i;std::mt19937 rng(std::random_device{}());std::shuffle(pool.begin(),pool.end(),rng);std::copy_n(pool.begin(),5,examQuestions.begin());}
+static void examView(){if(examIndex!=indexLesson||exam.complete()){exam.reset();examIndex=indexLesson;shuffleExam();}auto& q=Lessons()[examQuestion()];auto title=L"Examen "+std::to_wstring(indexLesson/11+1)+L" - Vraag "+std::to_wstring(exam.answered+1)+L"/5";SetWindowTextW(heading,title.c_str());SetWindowTextW(body,(L"Beantwoord zelfstandig. Minimaal 4 van 5 correct.\r\n\r\n"+q.task).c_str());SetWindowTextW(editor,L"");EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(check,L"Antwoord indienen");}
 static std::wstring readText(HWND h){int n=GetWindowTextLengthW(h);std::wstring s(n+1,L'\0');GetWindowTextW(h,s.data(),n+1);s.resize(n);return s;}
 static void suggest(){
  if(!suggestions||inserting||coloring||dashboard||(!playground&&isExam()))return;
@@ -75,6 +82,14 @@ static void render(){
  SetWindowTextW(status,s.c_str());SendMessageW(progressBar,PBM_SETPOS,done,0);EnableWindow(hint,!l.tip.empty());SetWindowTextW(check,L"Controleer formule");EnableWindow(functionsBox,!isExam());if(isExam())examView();inserting=false;
 }
 static void showDashboard(){if(suggestions)ShowWindow(suggestions,SW_HIDE);saveDraft();dashboard=true;playground=false;size_t done=finished?Lessons().size():unlocked;auto exams=done/11;auto msg=L"Welkom bij Power Fx Academy!\r\n\r\nLessen voltooid: "+std::to_wstring(done-exams)+L" / 300\r\nExamens behaald: "+std::to_wstring(exams)+L" / 30\r\n\r\nVolgende les: "+Lessons()[unlocked].title+L"\r\nKies Verder leren om te hervatten, of selecteer een vrijgespeelde les.";SetWindowTextW(heading,L"Jouw dashboard");SetWindowTextW(body,msg.c_str());ShowWindow(editor,SW_HIDE);ShowWindow(functionsBox,SW_HIDE);EnableWindow(check,FALSE);EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(homeButton,L"Verder leren");SetWindowTextW(feedback,L"");}
+static MiniApps mini;
+static HWND miniValue,miniInput,miniList;
+static LRESULT CALLBACK miniProc(HWND w,UINT m,WPARAM wp,LPARAM lp){
+ if(m==WM_CREATE){auto add=[&](const wchar_t* cls,const wchar_t* label,int x,int y,int width,int height,int id,DWORD style=0){return CreateWindowW(cls,label,WS_CHILD|WS_VISIBLE|style,x,y,width,height,w,(HMENU)(INT_PTR)id,GetModuleHandleW(nullptr),nullptr);};
+ add(L"STATIC",L"Teller - Set(varCount, varCount + 1)",20,15,440,25,0);miniValue=add(L"STATIC",L"0",20,45,200,30,0);add(L"BUTTON",L"+ 1",20,80,100,35,1);add(L"BUTTON",L"Reset",130,80,100,35,2);
+ add(L"STATIC",L"Takenlijst - Collect en UpdateIf",20,140,440,25,0);miniInput=add(L"EDIT",L"",20,170,290,30,0,WS_BORDER|ES_AUTOHSCROLL);add(L"BUTTON",L"Toevoegen",320,170,120,30,3);miniList=add(L"LISTBOX",L"",20,210,420,150,0,WS_BORDER|WS_VSCROLL);add(L"BUTTON",L"Wissel voltooid",20,370,180,35,4);return 0;}
+ if(m==WM_COMMAND){switch(LOWORD(wp)){case 1:mini.increment();break;case 2:mini.reset();break;case 3:mini.add(readText(miniInput));SetWindowTextW(miniInput,L"");break;case 4:{auto i=SendMessageW(miniList,LB_GETCURSEL,0,0);if(i!=LB_ERR)mini.toggle(i);break;}}SetWindowTextW(miniValue,std::to_wstring(mini.counter).c_str());SendMessageW(miniList,LB_RESETCONTENT,0,0);for(auto& t:mini.tasks){auto label=(t.done?L"[OK] ":L"[ ] ")+t.title;SendMessageW(miniList,LB_ADDSTRING,0,(LPARAM)label.c_str());}return 0;}return DefWindowProcW(w,m,wp,lp);}
+static void openMini(HWND owner){WNDCLASSW wc{};wc.lpfnWndProc=miniProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AcademyMini";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);RegisterClassW(&wc);mini=MiniApps{};auto w=CreateWindowW(wc.lpszClassName,L"Mini-apps - gedragsdemonstratie",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU, CW_USEDEFAULT,CW_USEDEFAULT,490,465,owner,nullptr,wc.hInstance,nullptr);if(w){EnableWindow(owner,FALSE);ShowWindow(w,SW_SHOW);MSG msg;while(IsWindow(w)&&GetMessageW(&msg,nullptr,0,0)>0){TranslateMessage(&msg);DispatchMessageW(&msg);}EnableWindow(owner,TRUE);SetActiveWindow(owner);}}
 static HWND control(HWND parent,const wchar_t* cls,const wchar_t* title,DWORD style,int x,int y,int w,int h,int id=0){
  auto c=CreateWindowW(cls,title,WS_CHILD|WS_VISIBLE|style,x,y,w,h,parent,(HMENU)(INT_PTR)id,GetModuleHandleW(nullptr),nullptr);
  SendMessageW(c,WM_SETFONT,(WPARAM)uiFont,TRUE);return c;
@@ -87,7 +102,8 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  titleFont=CreateFontW(-27,0,0,0,FW_BOLD,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
  codeFont=CreateFontW(-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");
  homeButton=control(w,L"BUTTON",L"Dashboard",WS_TABSTOP,24,18,240,32,9);
- moduleLabel=control(w,L"STATIC",L"Module",0,24,65,240,28);
+ miniButton=control(w,L"BUTTON",L"Mini-apps",WS_TABSTOP,24,52,240,28,12);
+ moduleLabel=control(w,L"STATIC",L"Module",0,24,80,240,20);
  modulePicker=control(w,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,24,100,240,350,6);SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)L"Alle modules");for(auto m:modules)SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)m);SendMessageW(modulePicker,CB_SETCURSEL,0,0);
  searchBox=control(w,L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,24,137,240,28,7);SendMessageW(searchBox,EM_SETCUEBANNER,TRUE,(LPARAM)L"Zoek les...");
  sidebar=control(w,L"LISTBOX",L"",LBS_NOINTEGRALHEIGHT|LBS_NOTIFY|WS_VSCROLL|WS_TABSTOP,24,175,240,375,3);
@@ -108,7 +124,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  progressBar=control(w,PROGRESS_CLASSW,L"",0,24,555,930,10);SendMessageW(progressBar,PBM_SETRANGE32,0,330);
  status=control(w,L"STATIC",L"",0,24,570,930,35);
  wchar_t local[32768]{};DWORD len=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);std::filesystem::path dir=(len&&len<32768)?std::filesystem::path(local)/L"PowerFxAcademy":std::filesystem::current_path();std::error_code ec;std::filesystem::create_directories(dir,ec);savePath=(dir/L"progress.ini").wstring();unlocked=std::min<size_t>(GetPrivateProfileIntW(L"Progress",L"Lesson",0,savePath.c_str()),Lessons().size()-1);indexLesson=unlocked;finished=GetPrivateProfileIntW(L"Progress",L"Finished",0,savePath.c_str())!=0;
- drafts.resize(Lessons().size());render();showDashboard();return 0;
+ attempts=GetPrivateProfileIntW(L"Stats",L"Attempts",0,savePath.c_str());correctAttempts=GetPrivateProfileIntW(L"Stats",L"Correct",0,savePath.c_str());drafts.resize(Lessons().size());render();showDashboard();return 0;
  case WM_CTLCOLORSTATIC:
  case WM_CTLCOLOREDIT:
  case WM_CTLCOLORLISTBOX:{
@@ -119,11 +135,12 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  case WM_GETMINMAXINFO:{auto p=(MINMAXINFO*)lp;p->ptMinTrackSize={1010,660};return 0;}
  case WM_SIZE:{if(!editor)return 0;int width=LOWORD(lp),height=HIWORD(lp),right=width-314;MoveWindow(sidebar,24,175,240,height-235,TRUE);MoveWindow(heading,290,18,right,40,TRUE);MoveWindow(body,290,75,right,150,TRUE);MoveWindow(editor,290,270,right,height-430,TRUE);MoveWindow(check,290,height-145,190,38,TRUE);MoveWindow(hint,495,height-145,130,38,TRUE);MoveWindow(runButton,640,height-145,140,38,TRUE);MoveWindow(playButton,795,height-145,140,38,TRUE);MoveWindow(feedback,290,height-100,right,55,TRUE);MoveWindow(progressBar,24,height-52,width-48,8,TRUE);MoveWindow(status,24,height-40,width-48,30,TRUE);MoveWindow(functionsBox,290,235,right,300,TRUE);return 0;}
  case WM_ERASEBKGND:{RECT r;GetClientRect(w,&r);FillRect((HDC)wp,&r,bg);return 1;}
- case GradeDone:{std::unique_ptr<GradeResult> r(reinterpret_cast<GradeResult*>(lp));grading=false;EnableWindow(check,!playground);if(playground||dashboard||indexLesson!=r->lesson)return 0;if(isExam()){exam.submit(r->correct);if(!exam.complete()){examView();SetWindowTextW(feedback,L"Antwoord geregistreerd.");return 0;}auto score=std::to_wstring(exam.correct)+L"/5";if(!exam.passed()){MessageBoxW(w,(L"Score: "+score+L". Oefen opnieuw en probeer nogmaals.").c_str(),L"Examen niet behaald",MB_OK);exam.reset();examView();return 0;}MessageBoxW(w,(L"Score: "+score).c_str(),L"Examen behaald",MB_OK);}else if(!r->correct){SetWindowTextW(feedback,r->message.c_str());return 0;}if(indexLesson==unlocked&&!finished){if(indexLesson+1==Lessons().size())finished=true;else ++unlocked;save();}if(indexLesson+1<Lessons().size())++indexLesson;render();SetWindowTextW(feedback,L"Correct! Voortgang opgeslagen.");return 0;}
+ case GradeDone:{std::unique_ptr<GradeResult> r(reinterpret_cast<GradeResult*>(lp));grading=false;EnableWindow(check,!playground&&!dashboard);if(playground||dashboard||indexLesson!=r->lesson)return 0;++attempts;if(r->correct)++correctAttempts;save();if(isExam()){exam.submit(r->correct);if(!exam.complete()){examView();SetWindowTextW(feedback,L"Antwoord geregistreerd.");return 0;}auto score=std::to_wstring(exam.correct)+L"/5";if(!exam.passed()){MessageBoxW(w,(L"Score: "+score+L". Oefen opnieuw en probeer nogmaals.").c_str(),L"Examen niet behaald",MB_OK);exam.reset();shuffleExam();examView();return 0;}MessageBoxW(w,(L"Score: "+score).c_str(),L"Examen behaald",MB_OK);}else if(!r->correct){SetWindowTextW(feedback,r->message.c_str());return 0;}if(indexLesson==unlocked&&!finished){if(indexLesson+1==Lessons().size())finished=true;else ++unlocked;save();}if(indexLesson+1<Lessons().size())++indexLesson;render();SetWindowTextW(feedback,L"Correct! Voortgang opgeslagen.");return 0;}
  case EngineDone:{std::unique_ptr<EngineResult> result(reinterpret_cast<EngineResult*>(lp));EnableWindow(runButton,TRUE);auto msg=(result->ok?L"Resultaat: ":L"Engine: ")+result->text;SetWindowTextW(feedback,msg.c_str());return 0;}
  case WM_COMMAND:
+ if(LOWORD(wp)==12){openMini(w);return 0;}
  if(LOWORD(wp)==9){if(dashboard){indexLesson=unlocked;render();}else showDashboard();return 0;}
- if(LOWORD(wp)==10&&HIWORD(wp)==CBN_SELCHANGE){auto i=SendMessageW(functionsBox,CB_GETCURSEL,0,0);if(i>0&&i<=20&&(playground||!isExam())){std::wstring sig=functions[i-1];auto name=sig.substr(0,sig.find(L'('))+L"(";SendMessageW(editor,EM_REPLACESEL,TRUE,(LPARAM)name.c_str());SetFocus(editor);SetWindowTextW(feedback,sig.c_str());}SendMessageW(functionsBox,CB_SETCURSEL,0,0);return 0;}
+ if(LOWORD(wp)==10&&HIWORD(wp)==CBN_SELCHANGE){auto i=SendMessageW(functionsBox,CB_GETCURSEL,0,0);if(i>0&&i<=static_cast<LRESULT>(std::size(functions))&&(playground||!isExam())){std::wstring sig=functions[i-1];auto name=sig.substr(0,sig.find(L'('))+L"(";SendMessageW(editor,EM_REPLACESEL,TRUE,(LPARAM)name.c_str());SetFocus(editor);SetWindowTextW(feedback,sig.c_str());}SendMessageW(functionsBox,CB_SETCURSEL,0,0);return 0;}
  if((LOWORD(wp)==6&&HIWORD(wp)==CBN_SELCHANGE)||(LOWORD(wp)==7&&HIWORD(wp)==EN_CHANGE)){if(sidebar)fillSidebar();return 0;}
  if(LOWORD(wp)==8){ShowWindow(suggestions,SW_HIDE);if(playground){render();return 0;}saveDraft();dashboard=false;ShowWindow(editor,SW_SHOW);ShowWindow(functionsBox,SW_SHOW);EnableWindow(functionsBox,TRUE);EnableWindow(runButton,TRUE);SetWindowTextW(homeButton,L"Dashboard");playground=true;SetWindowTextW(heading,L"Power Fx Playground");SetWindowTextW(body,L"Experimenteer vrij met Power Fx. Klik Uitvoeren om het resultaat te bekijken. Deze modus geeft geen XP.");SetWindowTextW(editor,L"");EnableWindow(check,FALSE);EnableWindow(hint,FALSE);SetWindowTextW(playButton,L"Terug naar les");return 0;}
  if(LOWORD(wp)==5){if(!playground&&(isExam()||dashboard))return 0;int n=GetWindowTextLengthW(editor);std::wstring code(n+1,L'\0');GetWindowTextW(editor,code.data(),n+1);code.resize(n);EnableWindow(runButton,FALSE);SetWindowTextW(feedback,L"Formule wordt uitgevoerd...");std::thread([w,code]{auto result=std::make_unique<EngineResult>(EvaluateFormula(code));if(PostMessageW(w,EngineDone,0,reinterpret_cast<LPARAM>(result.get())))result.release();}).detach();return 0;}
