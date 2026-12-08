@@ -87,7 +87,7 @@ static void render(){
  SetWindowTextW(heading,l.title.c_str());
  fillSidebar();
  SetWindowTextW(feedback,L"Schrijf je formule en klik op Controleer.");
- auto t=l.theory+L"\r\n\r\nOpdracht: "+l.task+L"\r\nGebruik Engelse functienamen, komma\u2019s en puntdecimalen. Test je formule met Uitvoeren wanneer de opdracht geen Canvas-controls vereist.";
+ auto t=l.theory+L"\r\n\r\nLeerdoel: begrijp de functie of eigenschap, schrijf de formule zelfstandig en controleer het resultaat.\r\n\r\nOpdracht: "+l.task+L"\r\nGebruik Engelse functienamen, komma\u2019s en puntdecimalen. Test je formule met Uitvoeren wanneer de opdracht geen Canvas-controls vereist.";
  SetWindowTextW(body,t.c_str());SetWindowTextW(editor,drafts[indexLesson].c_str());
  size_t done=finished?Lessons().size():unlocked;size_t exams=done/11;auto rank=exams>=30?L"Master":exams>=25?L"Diamond":exams>=20?L"Platinum":exams>=15?L"Gold":exams>=10?L"Silver":exams>=5?L"Bronze":L"Unranked";
  auto s=std::wstring(rank)+L" | XP: "+std::to_wstring((done-exams)*100+exams*300)+L" | Lessen: "+std::to_wstring(done-exams)+L"/300 | Examens: "+std::to_wstring(exams)+L"/30";SetWindowTextW(moduleLabel,(L"Module "+std::to_wstring(indexLesson/11+1)).c_str());
@@ -120,9 +120,9 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  miniButton=control(w,L"BUTTON",L"Mini-apps",WS_TABSTOP,24,52,115,28,12);control(w,L"BUTTON",L"Herhalen",WS_TABSTOP,144,52,120,28,13);
  control(w,L"BUTTON",L"Tekst +/-",WS_TABSTOP,24,80,115,26,14);control(w,L"BUTTON",L"Thema",WS_TABSTOP,144,80,120,26,15);
  moduleLabel=control(w,L"STATIC",L"Module",0,24,80,0,0);
- modulePicker=control(w,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,24,100,240,350,6);SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)L"Alle modules");for(auto m:modules)SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)m);SendMessageW(modulePicker,CB_SETCURSEL,0,0);
- searchBox=control(w,L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,24,137,240,28,7);SendMessageW(searchBox,EM_SETCUEBANNER,TRUE,(LPARAM)L"Zoek les...");
- sidebar=control(w,L"LISTBOX",L"",LBS_NOINTEGRALHEIGHT|LBS_NOTIFY|WS_VSCROLL|WS_TABSTOP,24,175,240,375,3);
+ modulePicker=control(w,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,24,112,240,350,6);SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)L"Alle modules");for(auto m:modules)SendMessageW(modulePicker,CB_ADDSTRING,0,(LPARAM)m);SendMessageW(modulePicker,CB_SETCURSEL,0,0);
+ searchBox=control(w,L"EDIT",L"",WS_BORDER|WS_TABSTOP|ES_AUTOHSCROLL,24,149,240,28,7);SendMessageW(searchBox,EM_SETCUEBANNER,TRUE,(LPARAM)L"Zoek les...");
+ sidebar=control(w,L"LISTBOX",L"",LBS_NOINTEGRALHEIGHT|LBS_NOTIFY|WS_VSCROLL|WS_TABSTOP,24,185,240,365,3);
 
  heading=control(w,L"STATIC",L"",0,290,18,670,40);
  SendMessageW(heading,WM_SETFONT,(WPARAM)titleFont,TRUE);
@@ -149,14 +149,14 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  SetBkColor(dc,input?panel():canvas());
  return (LRESULT)(input?field:bg);}
  case WM_GETMINMAXINFO:{auto p=(MINMAXINFO*)lp;p->ptMinTrackSize={1010,660};return 0;}
- case WM_SIZE:{if(!editor||wp==SIZE_MINIMIZED)return 0;int width=LOWORD(lp),height=HIWORD(lp),right=width-314;MoveWindow(sidebar,24,175,240,height-235,TRUE);MoveWindow(heading,290,18,right,40,TRUE);MoveWindow(body,290,75,right,150,TRUE);MoveWindow(editor,290,270,right,height-430,TRUE);MoveWindow(check,290,height-145,190,38,TRUE);MoveWindow(hint,495,height-145,130,38,TRUE);MoveWindow(runButton,640,height-145,140,38,TRUE);MoveWindow(playButton,795,height-145,140,38,TRUE);MoveWindow(feedback,290,height-100,right,55,TRUE);MoveWindow(progressBar,24,height-52,width-48,8,TRUE);MoveWindow(status,24,height-40,width-48,30,TRUE);MoveWindow(functionsBox,290,235,right,300,TRUE);return 0;}
+ case WM_SIZE:{if(!editor||wp==SIZE_MINIMIZED)return 0;int width=LOWORD(lp),height=HIWORD(lp),right=width-314;MoveWindow(sidebar,24,185,240,height-245,TRUE);MoveWindow(heading,290,18,right,40,TRUE);MoveWindow(body,290,75,right,150,TRUE);MoveWindow(editor,290,270,right,height-430,TRUE);MoveWindow(check,290,height-145,190,38,TRUE);MoveWindow(hint,495,height-145,130,38,TRUE);MoveWindow(runButton,640,height-145,140,38,TRUE);MoveWindow(playButton,795,height-145,140,38,TRUE);MoveWindow(feedback,290,height-100,right,55,TRUE);MoveWindow(progressBar,24,height-52,width-48,8,TRUE);MoveWindow(status,24,height-40,width-48,30,TRUE);MoveWindow(functionsBox,290,235,right,300,TRUE);return 0;}
  case WM_ERASEBKGND:{RECT r;GetClientRect(w,&r);FillRect((HDC)wp,&r,bg);return 1;}
  case GradeDone:{std::unique_ptr<GradeResult> r(reinterpret_cast<GradeResult*>(lp));grading=false;EnableWindow(check,!playground&&!dashboard);if(playground||dashboard||indexLesson!=r->lesson)return 0;++attempts;if(r->correct){++streak;bestStreak=std::max(bestStreak,streak);++correctAttempts;if(mistakes[indexLesson])--mistakes[indexLesson];}else {streak=0;++mistakes[indexLesson];}WritePrivateProfileStringW(L"Review",std::to_wstring(indexLesson).c_str(),std::to_wstring(mistakes[indexLesson]).c_str(),savePath.c_str());save();if(isExam()){exam.submit(r->correct);if(!exam.complete()){examView();SetWindowTextW(feedback,L"Antwoord geregistreerd.");return 0;}auto score=std::to_wstring(exam.correct)+L"/5";if(!exam.passed()){MessageBoxW(w,(L"Score: "+score+L". Oefen opnieuw en probeer nogmaals.").c_str(),L"Examen niet behaald",MB_OK);exam.reset();shuffleExam();examView();return 0;}MessageBoxW(w,(L"Score: "+score).c_str(),L"Examen behaald",MB_OK);}else if(!r->correct){SetWindowTextW(feedback,r->message.c_str());return 0;}if(indexLesson==unlocked&&!finished){if(indexLesson+1==Lessons().size())finished=true;else ++unlocked;save();}if(indexLesson+1<Lessons().size())++indexLesson;render();SetWindowTextW(feedback,L"Correct! Voortgang opgeslagen.");return 0;}
  case EngineDone:{std::unique_ptr<EngineResult> result(reinterpret_cast<EngineResult*>(lp));EnableWindow(runButton,TRUE);auto msg=(result->ok?L"Resultaat: ":L"Engine: ")+result->text;SetWindowTextW(feedback,msg.c_str());return 0;}
  case WM_COMMAND:
  if(LOWORD(wp)==15){lightTheme=!lightTheme;DeleteObject(bg);DeleteObject(field);bg=CreateSolidBrush(canvas());field=CreateSolidBrush(panel());SendMessageW(editor,EM_SETBKGNDCOLOR,0,panel());highlight();RedrawWindow(w,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);WritePrivateProfileStringW(L"Settings",L"LightTheme",lightTheme?L"1":L"0",savePath.c_str());return 0;}
  if(LOWORD(wp)==14){largeText=!largeText;auto old=codeFont;codeFont=CreateFontW(largeText?-25:-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);DeleteObject(old);WritePrivateProfileStringW(L"Settings",L"LargeText",largeText?L"1":L"0",savePath.c_str());return 0;}
- if(LOWORD(wp)==12){openMini(w);return 0;}
+ if(LOWORD(wp)==12){if(!grading&&!isExam())openMini(w);return 0;}
  if(grading&&(LOWORD(wp)==3||LOWORD(wp)==8||LOWORD(wp)==9||LOWORD(wp)==12||LOWORD(wp)==13))return 0;
  if(LOWORD(wp)==13){if(grading)return 0;saveDraft();size_t best=0;unsigned score=0;for(size_t i=0;i<=unlocked;++i)if(i%11!=10&&mistakes[i]>score){best=i;score=mistakes[i];}if(!score){MessageBoxW(w,L"Nog geen lessen om gericht te herhalen.",L"Herhaling",MB_OK);return 0;}indexLesson=best;render();return 0;}
  if(LOWORD(wp)==9){if(dashboard){indexLesson=unlocked;render();}else showDashboard();return 0;}
