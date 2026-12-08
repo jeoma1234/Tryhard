@@ -15,6 +15,15 @@ while ((line = Console.ReadLine()) != null)
         bool typed = formula.StartsWith("TYPE\t", StringComparison.Ordinal);
         if (typed) formula = formula.Substring(5);
         if (formula == "RESET_SESSION") { engine = new RecalcEngine(); Reply("OK","Sessie gewist"); continue; }
+        if (!typed && formula.StartsWith("LET ", StringComparison.Ordinal)) {
+            var split = formula.IndexOf('=',4);
+            if (split < 5) { Reply("ERR","Gebruik LET naam = formule"); continue; }
+            var name = formula.Substring(4,split-4).Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(name,@"^[A-Za-z_][A-Za-z0-9_]*$")) { Reply("ERR","Ongeldige variabelenaam"); continue; }
+            var value = engine.Eval(formula.Substring(split+1));
+            if(value is ErrorValue e) { Reply("ERR",string.Join("; ",e.Errors)); continue; }
+            engine.UpdateVariable(name,value); Reply("OK",value.ToExpression()); continue;
+        }
         var check = engine.Check(formula);
         if (!check.IsSuccess) { Reply("ERR",string.Join("; ",check.Errors)); continue; }
         var result = engine.Eval(formula);
