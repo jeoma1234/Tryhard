@@ -23,7 +23,29 @@ void AppendPractice(std::vector<Lesson>& data){
  {L"Substitute",L"Substitute vervangt tekst.",L"Geef bron, oude en nieuwe tekst.",L"Vervang kat door hond in de tekst kat.",L"Substitute(\"kat\",\"kat\",\"hond\")"},
  {L"StartsWith",L"StartsWith controleert het begin van tekst.",L"Het resultaat is een boolean.",L"Controleer of Power begint met Pow.",L"StartsWith(\"Power\",\"Pow\")"},
  {L"EndsWith",L"EndsWith controleert het einde van tekst.",L"Het resultaat is een boolean.",L"Controleer of Power eindigt op er.",L"EndsWith(\"Power\",\"er\")"},
- {L"Examen 3",L"Tekstfuncties zonder hints.",L"",L"Zet de eerste drie tekens van Power om naar hoofdletters.",L"Upper(Left(\"Power\",3))"}
+ {L"Examen 3",L"Tekstfuncties zonder hints.",L"",L"Zet de eerste drie tekens van Power om naar hoofdletters.",L"Upper(Left(\"Power\",3))"},
+ {L"And",L"And combineert voorwaarden; beide moeten waar zijn.",L"Voorbeeld: And(true,false)",L"Combineer true en true.",L"And(true,true)"},
+ {L"Or",L"Or vereist minstens één ware voorwaarde.",L"Voorbeeld: Or(false,true)",L"Combineer false en false.",L"Or(false,false)"},
+ {L"Not",L"Not keert een boolean om.",L"Voorbeeld: Not(false)",L"Keer true om.",L"Not(true)"},
+ {L"Ongelijkheid",L"<> vergelijkt of waarden verschillen.",L"Voorbeeld: 2<>3",L"Controleer of 4 verschilt van 7.",L"4<>7"},
+ {L"Groter dan",L"> vergelijkt twee waarden.",L"Voorbeeld: 5>2",L"Controleer of 9 groter is dan 3.",L"9>3"},
+ {L"Kleiner dan",L"< vergelijkt twee waarden.",L"Voorbeeld: 2<5",L"Controleer of 3 kleiner is dan 8.",L"3<8"},
+ {L"If met voorwaarden",L"If kan een samengestelde voorwaarde gebruiken.",L"Voorbeeld: If(And(true,true),1,0)",L"Geef 1 als 5 groter is dan 2 en 3 kleiner is dan 4, anders 0.",L"If(And(5>2,3<4),1,0)"},
+ {L"Switch",L"Switch vergelijkt een waarde met mogelijke keuzes.",L"Voorbeeld: Switch(1,1,\"A\",\"B\")",L"Geef A bij waarde 2, anders B; test waarde 2.",L"Switch(2,2,\"A\",\"B\")"},
+ {L"IsBlank",L"IsBlank test op een lege waarde.",L"Voorbeeld: IsBlank(Blank())",L"Test of de tekst Hallo leeg is.",L"IsBlank(\"Hallo\")"},
+ {L"Coalesce",L"Coalesce kiest de eerste niet-lege waarde.",L"Voorbeeld: Coalesce(Blank(),1)",L"Gebruik 7 als terugvalwaarde voor Blank().",L"Coalesce(Blank(),7)"},
+ {L"Examen 4",L"Combineer logische functies.",L"",L"Geef OK als 8 groter is dan 3 en 2 kleiner is dan 4, anders Fout.",L"If(And(8>3,2<4),\"OK\",\"Fout\")"},
+ {L"Set lezen",L"Een globale variabele kan na Set worden gelezen.",L"Voorbeeld: Set(varX,2);varX",L"Zet varScore op 5 en lees de waarde.",L"Set(varScore,5);varScore"},
+ {L"Set wijzigen",L"Set overschrijft een eerdere waarde.",L"Voorbeeld: Set(varX,1);Set(varX,2)",L"Zet varScore eerst op 5 en daarna op 8.",L"Set(varScore,5);Set(varScore,8)"},
+ {L"Teller",L"Gebruik de huidige waarde om een teller te verhogen.",L"Voorbeeld: Set(varCount,varCount+1)",L"Verhoog varCount met 2.",L"Set(varCount,varCount+2)"},
+ {L"Reset teller",L"Een teller resetten is een nieuwe toekenning.",L"Voorbeeld: Set(varCount,0)",L"Reset varScore naar nul.",L"Set(varScore,0)"},
+ {L"UpdateContext",L"UpdateContext schrijft schermgebonden variabelen via een record.",L"Voorbeeld: UpdateContext({locOpen:true})",L"Maak locOpen false.",L"UpdateContext({locOpen:false})"},
+ {L"Context lezen",L"Een contextvariabele kan in een formule op hetzelfde scherm worden gelezen.",L"Voorbeeld: locOpen",L"Keer locOpen om met Not.",L"Not(locOpen)"},
+ {L"With",L"With maakt tijdelijke namen voor één formule.",L"Voorbeeld: With({x:2},x+1)",L"Maak x gelijk aan 5 en vermenigvuldig x met 3.",L"With({x:5},x*3)"},
+ {L"Scope",L"Een naam binnen With is alleen daar beschikbaar.",L"Voorbeeld: With({prijs:2},prijs*4)",L"Bereken binnen With met prijs 10 en aantal 3 het totaal.",L"With({prijs:10,aantal:3},prijs*aantal)"},
+ {L"Blank",L"Blank vertegenwoordigt een ontbrekende waarde.",L"Voorbeeld: Set(varX,Blank())",L"Maak varScore leeg.",L"Set(varScore,Blank())"},
+ {L"Panelstatus",L"Een tekstvariabele kan bepalen welk paneel zichtbaar is.",L"Voorbeeld: Set(varActiveSection,\"Home\")",L"Activeer PanelOmgevingOwners.",L"Set(varActiveSection,\"PanelOmgevingOwners\")"},
+ {L"Examen 5",L"Combineer variabelen en tijdelijke berekeningen.",L"",L"Zet varTotal op het resultaat van With met prijs 8 en aantal 4.",L"Set(varTotal,With({prijs:8,aantal:4},prijs*aantal))"}
  };
  for(auto& t:topics)data.push_back({t.name,t.explanation,t.tip,t.task,t.answer});
 }
