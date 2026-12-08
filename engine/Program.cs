@@ -66,7 +66,7 @@ while ((line = Console.ReadLine()) != null)
             }
             last=engine.Eval(statement); if(last is ErrorValue failure) throw new Exception(string.Join("; ",failure.Errors));
             }
-            Reply("OK",last?.ToExpression() ?? ""); continue;
+            Reply("OK",last==null?"":Display(last)); continue;
           }
         }
         var check = evaluator.Check(formula);
@@ -74,10 +74,7 @@ while ((line = Console.ReadLine()) != null)
         var result = evaluator.Eval(formula);
         if (result is ErrorValue error) { Reply("ERR",string.Join("; ",error.Errors)); continue; }
         if (typed) { Reply("OK",result.Type.ToString()+"\t"+result.ToExpression()); continue; }
-        if (result is NumberValue n) Reply("OK",n.Value.ToString("R",CultureInfo.InvariantCulture));
-        else if (result is StringValue s) Reply("OK",s.Value);
-        else if (result is BooleanValue b) Reply("OK",b.Value?"true":"false");
-        else Reply("OK",result.ToExpression());
+        Reply("OK",Display(result));
     }
     catch(Exception ex) { Reply("ERR",ex.Message); }
 }
@@ -103,3 +100,11 @@ static RecalcEngine NewSession(){
     e.UpdateVariable("Owners",e.Eval("Table({ID:1,Naam:\"Alex\",OmgevingID:1},{ID:2,Naam:\"Sam\",OmgevingID:2})"));
     return e;
 }
+
+static string Display(FormulaValue value) => value switch {
+    DecimalValue d => d.Value.ToString(CultureInfo.InvariantCulture),
+    NumberValue n => n.Value.ToString("R",CultureInfo.InvariantCulture),
+    StringValue s => s.Value,
+    BooleanValue b => b.Value?"true":"false",
+    _ => value.ToExpression()
+};
