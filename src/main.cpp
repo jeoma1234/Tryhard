@@ -107,7 +107,7 @@ static HWND control(HWND parent,const wchar_t* cls,const wchar_t* title,DWORD st
 }
 static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  switch(m){
- case WM_CREATE:
+ case WM_CREATE:{
  bg=CreateSolidBrush(RGB(22,25,38));field=CreateSolidBrush(RGB(35,40,58));
  uiFont=CreateFontW(-17,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
  titleFont=CreateFontW(-27,0,0,0,FW_BOLD,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Segoe UI");
@@ -135,7 +135,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  progressBar=control(w,PROGRESS_CLASSW,L"",0,24,555,930,10);SendMessageW(progressBar,PBM_SETRANGE32,0,330);
  status=control(w,L"STATIC",L"",0,24,570,930,35);
  wchar_t local[32768]{};DWORD len=GetEnvironmentVariableW(L"LOCALAPPDATA",local,32768);std::filesystem::path dir=(len&&len<32768)?std::filesystem::path(local)/L"PowerFxAcademy":std::filesystem::current_path();std::error_code ec;std::filesystem::create_directories(dir,ec);savePath=(dir/L"progress.ini").wstring();unlocked=std::min<size_t>(GetPrivateProfileIntW(L"Progress",L"Lesson",0,savePath.c_str()),Lessons().size()-1);indexLesson=unlocked;finished=GetPrivateProfileIntW(L"Progress",L"Finished",0,savePath.c_str())!=0;
- for(size_t i=0;i<mistakes.size();++i)mistakes[i]=GetPrivateProfileIntW(L"Review",std::to_wstring(i).c_str(),0,savePath.c_str());streak=GetPrivateProfileIntW(L"Stats",L"Streak",0,savePath.c_str());bestStreak=GetPrivateProfileIntW(L"Stats",L"BestStreak",0,savePath.c_str());attempts=GetPrivateProfileIntW(L"Stats",L"Attempts",0,savePath.c_str());correctAttempts=GetPrivateProfileIntW(L"Stats",L"Correct",0,savePath.c_str());drafts.resize(Lessons().size());render();showDashboard();return 0;
+ for(size_t i=0;i<mistakes.size();++i)mistakes[i]=GetPrivateProfileIntW(L"Review",std::to_wstring(i).c_str(),0,savePath.c_str());streak=GetPrivateProfileIntW(L"Stats",L"Streak",0,savePath.c_str());bestStreak=GetPrivateProfileIntW(L"Stats",L"BestStreak",0,savePath.c_str());attempts=GetPrivateProfileIntW(L"Stats",L"Attempts",0,savePath.c_str());correctAttempts=GetPrivateProfileIntW(L"Stats",L"Correct",0,savePath.c_str());drafts.resize(Lessons().size());render();showDashboard();return 0;}
  case WM_CTLCOLORSTATIC:
  case WM_CTLCOLOREDIT:
  case WM_CTLCOLORLISTBOX:{
@@ -150,6 +150,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  case EngineDone:{std::unique_ptr<EngineResult> result(reinterpret_cast<EngineResult*>(lp));EnableWindow(runButton,TRUE);auto msg=(result->ok?L"Resultaat: ":L"Engine: ")+result->text;SetWindowTextW(feedback,msg.c_str());return 0;}
  case WM_COMMAND:
  if(LOWORD(wp)==12){openMini(w);return 0;}
+ if(grading&&(LOWORD(wp)==3||LOWORD(wp)==8||LOWORD(wp)==9||LOWORD(wp)==12||LOWORD(wp)==13))return 0;
  if(LOWORD(wp)==13){if(grading)return 0;saveDraft();size_t best=0;unsigned score=0;for(size_t i=0;i<=unlocked;++i)if(i%11!=10&&mistakes[i]>score){best=i;score=mistakes[i];}if(!score){MessageBoxW(w,L"Nog geen lessen om gericht te herhalen.",L"Herhaling",MB_OK);return 0;}indexLesson=best;render();return 0;}
  if(LOWORD(wp)==9){if(dashboard){indexLesson=unlocked;render();}else showDashboard();return 0;}
  if(LOWORD(wp)==10&&HIWORD(wp)==CBN_SELCHANGE){auto i=SendMessageW(functionsBox,CB_GETCURSEL,0,0);if(i>0&&i<=static_cast<LRESULT>(std::size(functions))&&(playground||!isExam())){std::wstring sig=functions[i-1];auto name=sig.substr(0,sig.find(L'('))+L"(";SendMessageW(editor,EM_REPLACESEL,TRUE,(LPARAM)name.c_str());SetFocus(editor);SetWindowTextW(feedback,sig.c_str());}SendMessageW(functionsBox,CB_SETCURSEL,0,0);return 0;}
