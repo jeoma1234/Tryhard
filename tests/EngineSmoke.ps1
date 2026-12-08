@@ -7,6 +7,8 @@ $cases = @(
     @{ formula='UpdateContext({locScore:25}); locScore'; expected='25' },
     @{ formula='ClearCollect(colItems,{ID:1}); CountRows(colItems)'; expected='1' },
     @{ formula='Collect(colItems,{ID:2}); CountRows(colItems)'; expected='2' },
+    @{ formula='RemoveIf(colItems,ID=1); CountRows(colItems)'; expected='1' },
+    @{ formula='CountRows(Products)'; expected='3' },
     @{ formula='RESET_SESSION'; expected='Sessie gewist' }
 )
 $p = [System.Diagnostics.Process]::new()
