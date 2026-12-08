@@ -27,9 +27,23 @@ while ((line = Console.ReadLine()) != null)
         var evaluator = typed ? new RecalcEngine() : engine;
         if (!typed) {
           var statements = SplitStatements(formula);
-          if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
+          if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext|Collect|ClearCollect)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
             FormulaValue? last=null;
             foreach(var statement in statements) {
+              var collect=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*(ClearCollect|Collect)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
+              if(collect.Success) {
+                var name=collect.Groups[2].Value;
+                var incoming=engine.Eval("Table("+collect.Groups[3].Value+")");
+                if(incoming is not TableValue table) throw new Exception("Collect verwacht records of een tabel.");
+                var expression=table.ToExpression();
+                if(collect.Groups[1].Value.Equals("Collect",StringComparison.OrdinalIgnoreCase)){
+                  var existing=engine.Eval(name);
+                  if(existing is TableValue old) expression="Table("+old.ToExpression()+","+expression+")";
+                }
+                var merged=engine.Eval(expression);
+                if(merged is not TableValue) throw new Exception("Collect: onverenigbare tabelstructuur.");
+                engine.UpdateVariable(name,merged);last=merged;continue;
+              }
               var context=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*UpdateContext\s*\((.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
               if(context.Success) {
                 var record=engine.Eval(context.Groups[1].Value);
