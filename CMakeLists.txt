@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(PowerFxAcademy LANGUAGES CXX)
-add_executable(PowerFxAcademy WIN32 src/main.cpp src/Lessons.cpp src/Fx.cpp)
+add_executable(PowerFxAcademy WIN32 src/main.cpp src/Lessons.cpp src/Fx.cpp src/Practice.cpp)
 target_compile_features(PowerFxAcademy PRIVATE cxx_std_20)
 target_compile_definitions(PowerFxAcademy PRIVATE UNICODE _UNICODE)
 target_link_libraries(PowerFxAcademy PRIVATE user32 gdi32)
