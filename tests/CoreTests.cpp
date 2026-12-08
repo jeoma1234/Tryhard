@@ -14,7 +14,7 @@ int main(){
  for(size_t i=0;i<lessons.size();++i){auto& l=lessons[i];test(!l.title.empty()&&!l.task.empty()&&!l.answer.empty(),"required lesson fields");test(CheckFormula(l.answer,l.answer),"reference answer");test((l.title.find(L"Examen")==0)==(i%11==10),"exam placement");}
  test(CheckFormula(L" ROUND( 1, 2 ) ",L"Round(1,2)"),"normalization");
  test(!CheckFormula(L"\"Hallo\"",L"\"hallo\""),"string case");
- test(ExtraQuestions().size()==30,"independent exam count");
+ test(ExtraQuestions().size()==300,"independent exam count");
  test(RequiredFunctionMatches(L" round(1,2)",L"Round(1,2)"),"required function");
  test(!RequiredFunctionMatches(L"1",L"Round(1,2)"),"required function missing");
  test(!CanCompareResults(7,L"Set(x,1)"),"behavior excluded");
