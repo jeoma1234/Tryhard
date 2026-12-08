@@ -2,7 +2,7 @@
 Nederlandstalige native Windows-leerapp (C++20/Win32), met Engelse Power Fx-syntax (en-US).
 
 ## Functies
-300 lessen, 30 examens van vijf vragen, 30 aanvullende examenvragen, XP, ranking, herhaling, syntaxkleuring, suggesties, playground en drie mini-app-oefeningen. Voortgang en editorlettergrootte worden lokaal bewaard.
+300 lessen, 30 examens van vijf vragen, 300 afzonderlijke examenvragen, XP, ranking, herhaling, syntaxkleuring, suggesties, playground en drie mini-app-oefeningen. Voortgang en editorlettergrootte en thema worden lokaal bewaard.
 
 ## Bouwen
 Vereist Windows, CMake 3.20+, Visual Studio C++ en .NET 8 SDK.
