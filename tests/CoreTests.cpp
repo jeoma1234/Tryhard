@@ -10,6 +10,9 @@ int main(){
  auto test=[&](bool ok,const char* name){if(!ok){std::cerr<<name<<" failed\n";++failures;}};
  const auto& lessons=Lessons();test(lessons.size()==330,"lesson count");
  for(size_t i=0;i<lessons.size();++i){auto& l=lessons[i];test(!l.title.empty()&&!l.task.empty()&&!l.answer.empty(),"required lesson fields");test(CheckFormula(l.answer,l.answer),"reference answer");test((l.title.find(L"Examen")==0)==(i%11==10),"exam placement");}
+ test(!CheckFormula(L"1 2",L"12"),"split number rejected");
+ test(!CheckFormula(L"tr ue",L"true"),"split identifier rejected");
+ test(!CheckFormula(L"1 < = 2",L"1 <= 2"),"split operator rejected");
  test(CheckFormula(L" ROUND( 1, 2 ) ",L"Round(1,2)"),"normalization");
  test(!CheckFormula(L"\"Hallo\"",L"\"hallo\""),"string case");
  test(ExtraQuestions().size()==300,"independent exam count");
