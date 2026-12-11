@@ -1,0 +1,7 @@
+diff --git a/engine/Program.cs b/engine/Program.cs
+--- a/engine/Program.cs
++++ b/engine/Program.cs
+@@ -107,1 +107,2 @@
+-    catch(Exception ex) { Reply("ERR",ex.Message); }
++    catch(FormatException ex) { Reply("ERR","FORMAT: "+ex.Message); }
++    catch(Exception ex) { Reply("ERR","EVAL: "+ex.Message); }
