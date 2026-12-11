@@ -1,0 +1,12 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -92,7 +92,7 @@
+  if(m==WM_KEYDOWN&&suggestions&&IsWindowVisible(suggestions)){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);auto n=SendMessageW(suggestions,LB_GETCOUNT,0,0);if(wp==VK_DOWN||wp==VK_UP){SendMessageW(suggestions,LB_SETCURSEL,std::clamp<LRESULT>(i+(wp==VK_DOWN?1:-1),0,n-1),0);return 0;}if(wp==VK_TAB||wp==VK_RETURN){acceptSuggestion();return 0;}if(wp==VK_ESCAPE){ShowWindow(suggestions,SW_HIDE);return 0;}}
+  auto result=CallWindowProcW(oldEditorProc,h,m,wp,lp);if(m==WM_KEYUP||m==WM_LBUTTONUP||m==WM_CHAR)updateLineInfo();return result;
+ }
+-static void saveDraft(){if(!playground&&!dashboard&&!isExam()&&indexLesson<drafts.size()){drafts[indexLesson]=readText(editor);auto path=std::filesystem::path(savePath).parent_path()/(L"lesson-"+std::to_wstring(indexLesson)+L".fx");std::ofstream out(path,std::ios::binary|std::ios::trunc);auto& value=drafts[indexLesson];out.write(reinterpret_cast<const char*>(value.data()),value.size()*sizeof(wchar_t));}}
++static void saveDraft(){if(!playground&&!dashboard&&!isExam()&&indexLesson<drafts.size()){drafts[indexLesson]=readText(editor);auto path=std::filesystem::path(savePath).parent_path()/(L"lesson-"+std::to_wstring(indexLesson)+L".fx");auto temp=path;temp+=L".tmp";std::ofstream out(temp,std::ios::binary|std::ios::trunc);auto& value=drafts[indexLesson];out.write(reinterpret_cast<const char*>(value.data()),value.size()*sizeof(wchar_t));out.close();if(out)MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);}}
+ static void fillSidebar(){SendMessageW(sidebar,LB_RESETCONTENT,0,0);visibleLessons.clear();auto q=readText(searchBox);for(auto& ch:q)ch=towlower(ch);auto mod=SendMessageW(modulePicker,CB_GETCURSEL,0,0);for(size_t i=0;i<Lessons().size();++i){if(mod>0&&i/11!=(size_t)(mod-1))continue;auto name=Lessons()[i].title;auto lower=name;for(auto& ch:lower)ch=towlower(ch);if(!q.empty()&&lower.find(q)==std::wstring::npos)continue;visibleLessons.push_back(i);auto label=(i<unlocked||finished?L"":i>unlocked?L"[Slot] ":L"> ")+name+(i<unlocked||finished?L"  Done":L"");SendMessageW(sidebar,LB_ADDSTRING,0,(LPARAM)label.c_str());if(i==indexLesson)SendMessageW(sidebar,LB_SETCURSEL,visibleLessons.size()-1,0);}}
+ static void relayout(){if(!editor)return;auto w=GetParent(editor);RECT r{};GetClientRect(w,&r);SendMessageW(w,WM_SIZE,SIZE_RESTORED,MAKELPARAM(r.right,r.bottom));}
+ static void render(){
