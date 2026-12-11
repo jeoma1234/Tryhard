@@ -1,0 +1,9 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -163,3 +163,4 @@
+  SendMessageW(body,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(12,12));SendMessageW(editor,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(12,12));SendMessageW(editor,EM_SETBKGNDCOLOR,0,RGB(36,43,56));SendMessageW(editor,EM_SETEVENTMASK,0,ENM_CHANGE);
+- SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);
++ SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);
++  SendMessageW(editor,EM_SETUNDOLIMIT,100,0);
+  suggestions=control(w,L"LISTBOX",L"",WS_BORDER|WS_VSCROLL|LBS_NOTIFY|LBS_NOINTEGRALHEIGHT,300,300,440,125,11);ShowWindow(suggestions,SW_HIDE);oldEditorProc=(WNDPROC)SetWindowLongPtrW(editor,GWLP_WNDPROC,(LONG_PTR)editorProc);
