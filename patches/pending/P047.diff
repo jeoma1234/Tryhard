@@ -1,0 +1,8 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -70,3 +70,3 @@
+  prefixEnd=sel.cpMin;prefixStart=prefixEnd;while(prefixStart>0&&(iswalnum(s[prefixStart-1])||s[prefixStart-1]==L'_'))--prefixStart;
+- bool quoted=false;for(long j=0;j<prefixStart;++j)if(s[j]==L'"')quoted=!quoted;if(quoted){ShowWindow(suggestions,SW_HIDE);return;}
++ bool quoted=false;for(long j=0;j<prefixStart;++j)if(s[j]==L'"'){if(quoted&&j+1<prefixStart&&s[j+1]==L'"'){++j;continue;}quoted=!quoted;}if(quoted){ShowWindow(suggestions,SW_HIDE);return;}
+  auto prefix=s.substr(prefixStart,prefixEnd-prefixStart);for(auto& ch:prefix)ch=towlower(ch);
