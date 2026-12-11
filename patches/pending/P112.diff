@@ -1,0 +1,10 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -15,4 +15,5 @@
+ if(MSVC)
+  target_compile_options(CoreTests PRIVATE /utf-8)
+ endif()
+-add_test(NAME CoreTests COMMAND CoreTests)
++add_test(NAME CoreTests COMMAND CoreTests)
++set_tests_properties(CoreTests PROPERTIES TIMEOUT 60)
