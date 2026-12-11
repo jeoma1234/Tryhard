@@ -1,0 +1,12 @@
+diff --git a/scripts/Verify-Release.ps1 b/scripts/Verify-Release.ps1
+new file mode 100644
+--- /dev/null
++++ b/scripts/Verify-Release.ps1
+@@ -0,0 +1,7 @@
++param([Parameter(Mandatory=$true)][string]$Directory)
++$ErrorActionPreference = 'Stop'
++foreach ($name in @('PowerFxAcademy.exe','PowerFxHost.dll','PowerFxHost.runtimeconfig.json','PowerFxHost.deps.json')) {
++    $file = Join-Path $Directory $name
++    if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing release file: $name" }
++    if ((Get-Item -LiteralPath $file).Length -eq 0) { throw "Empty release file: $name" }
++}
