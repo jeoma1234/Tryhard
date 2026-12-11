@@ -1,0 +1,200 @@
+[
+  {
+    "id": "P001",
+    "title": "CLI manager",
+    "status": "infrastructure-draft",
+    "dependencies": []
+  },
+  {
+    "id": "P002",
+    "title": "Manifest",
+    "status": "infrastructure-draft",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P003",
+    "title": "Backup",
+    "status": "infrastructure-draft",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P004",
+    "title": "Conflict check",
+    "status": "infrastructure-draft",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P005",
+    "title": "History",
+    "status": "infrastructure-draft",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P006",
+    "title": "Build tests",
+    "status": "infrastructure-draft",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P007",
+    "title": "Engine split",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P008",
+    "title": "Parser",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P009",
+    "title": "Comments identifiers",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P010",
+    "title": "Patch identity",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P011",
+    "title": "Remove identity",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P012",
+    "title": "Screen context",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P013",
+    "title": "Variable scope",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P014",
+    "title": "Collection validation",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P015",
+    "title": "Errors",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P016",
+    "title": "Schema",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P017",
+    "title": "Limits",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P018",
+    "title": "Sessions",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P019",
+    "title": "Chain failures",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P020",
+    "title": "Regression tests",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P021",
+    "title": "Protocol",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P022",
+    "title": "Write timeout",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P023",
+    "title": "Crash recovery",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P024",
+    "title": "Stderr",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  },
+  {
+    "id": "P025",
+    "title": "Cancellation",
+    "status": "pending",
+    "dependencies": [
+      "P001"
+    ]
+  }
+]
