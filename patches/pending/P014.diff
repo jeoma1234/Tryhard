@@ -1,0 +1,7 @@
+diff --git a/engine/Program.cs b/engine/Program.cs
+--- a/engine/Program.cs
++++ b/engine/Program.cs
+@@ -76,1 +76,2 @@
+-                  if(existing is TableValue old) expression="Table("+old.ToExpression()+","+expression+")";
++                  if(existing is TableValue old) expression="Table("+old.ToExpression()+","+expression+")";
++                  else if(existing is not ErrorValue) throw new Exception("Collect: doel is geen tabel.");
