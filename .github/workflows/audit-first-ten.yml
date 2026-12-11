@@ -1,0 +1,32 @@
+name: Audit first ten patches
+on:
+  push:
+    branches: [audit/cli-patch-system]
+    paths: ['.github/workflows/audit-first-ten.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Apply repaired parser patches in disposable checkout
+        shell: pwsh
+        run: |
+          foreach ($id in @('P008','P009','P010')) {
+            & ./patches/cli/Invoke-Patch.ps1 -Id $id -Mode Apply -Approved
+            if ($LASTEXITCODE -ne 0) { throw "Failed $id" }
+          }
+      - name: Build engine
+        run: dotnet build engine/PowerFxHost.csproj -c Release
+      - name: Build native application
+        run: |
+          cmake -S . -B build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release
+      - name: Run tests
+        run: ctest --test-dir build -C Release --output-on-failure
