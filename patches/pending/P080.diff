@@ -1,0 +1,12 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -212,7 +212,7 @@
+ 
+  break;
+  case WM_CLOSE:saveDraft();DestroyWindow(w);return 0;
+- case WM_DESTROY:DeleteObject(bg);DeleteObject(field);DeleteObject(uiFont);DeleteObject(titleFont);DeleteObject(codeFont);PostQuitMessage(0);return 0;
++ case WM_DESTROY:saveDraft();DeleteObject(bg);DeleteObject(field);DeleteObject(uiFont);DeleteObject(titleFont);DeleteObject(codeFont);PostQuitMessage(0);return 0;
+  }return DefWindowProcW(w,m,wp,lp);
+ }
+ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
