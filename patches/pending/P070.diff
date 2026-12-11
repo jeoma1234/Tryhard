@@ -1,0 +1,12 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -203,7 +203,7 @@
+  if(LOWORD(wp)==3&&HIWORD(wp)==LBN_SELCHANGE){auto sel=SendMessageW(sidebar,LB_GETCURSEL,0,0);if(sel>=0&&(size_t)sel<visibleLessons.size()&&(finished||visibleLessons[sel]<=unlocked)){saveDraft();indexLesson=visibleLessons[sel];render();}else fillSidebar();return 0;}
+  if(LOWORD(wp)==2){if(isExam()||dashboard||playground)return 0;MessageBoxW(w,Lessons()[indexLesson].tip.c_str(),L"Tip",MB_OK);return 0;}
+  if(LOWORD(wp)==1){ShowWindow(suggestions,SW_HIDE);
+- if(playground||dashboard||grading)return 0;saveDraft();auto code=readText(editor);auto expected=isExam()?currentExamQuestion().answer:Lessons()[indexLesson].answer;auto lesson=indexLesson;grading=true;EnableWindow(check,FALSE);SetWindowTextW(feedback,L"Antwoord wordt gecontroleerd...");
++ if(playground||dashboard||grading)return 0;auto code=readText(editor);if(code.find_first_not_of(L" \t\r\n")==std::wstring::npos){SetWindowTextW(feedback,L"Voer eerst een antwoord in.");return 0;}saveDraft();auto expected=isExam()?currentExamQuestion().answer:Lessons()[indexLesson].answer;auto lesson=indexLesson;grading=true;EnableWindow(check,FALSE);SetWindowTextW(feedback,L"Antwoord wordt gecontroleerd...");
+  std::thread([w,code,expected,lesson]{auto r=std::make_unique<GradeResult>();r->lesson=lesson;r->correct=CheckFormula(code,expected);if(!r->correct){
+  // Result equivalence is limited to introductory pure expressions. Later tasks require context or specific operations.
+  if(CanCompareResults(lesson,expected)&&RequiredFunctionMatches(code,expected)){auto actual=EvaluateFormula(L"TYPE\t"+code),target=EvaluateFormula(L"TYPE\t"+expected);r->correct=actual.ok&&target.ok&&actual.text==target.text;r->message=!actual.ok?actual.text:!target.ok?L"Deze opdracht kan nog niet automatisch worden uitgevoerd. Gebruik de gevraagde formule.":L"Het resultaat of gegevenstype wijkt af van het verwachte antwoord.";}
