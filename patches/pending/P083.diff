@@ -1,0 +1,12 @@
+diff --git a/src/Studio.h b/src/Studio.h
+--- a/src/Studio.h
++++ b/src/Studio.h
+@@ -11,7 +11,7 @@
+ namespace Studio {
+ struct Control { int kind=0,x=15,y=15,w=160,h=32; std::wstring name=L"Control",text=L"Voorbeeld",formula=L""; };
+ struct State { std::vector<Control> items; std::vector<HWND> preview; HWND list{},kind{},name{},text{},formula{},x{},y{},width{},height{},canvas{},result{}; int selected=-1; std::filesystem::path path; bool busy=false; };
+-inline std::wstring read(HWND h){int n=GetWindowTextLengthW(h);std::wstring s(n+1,L'\0');GetWindowTextW(h,s.data(),n+1);s.resize(n);return s;}
++inline std::wstring read(HWND h){int n=GetWindowTextLengthW(h);std::wstring s(n+1,L'\0');s.resize(GetWindowTextW(h,s.data(),n+1));return s;}
+ inline void save(State& s){std::ofstream o(s.path,std::ios::binary|std::ios::trunc);auto number=[&](int n){o.write(reinterpret_cast<char*>(&n),sizeof(n));};auto str=[&](const std::wstring& v){number((int)v.size());o.write(reinterpret_cast<const char*>(v.data()),v.size()*sizeof(wchar_t));};number(1);number((int)s.items.size());for(auto& c:s.items){number(c.kind);number(c.x);number(c.y);number(c.w);number(c.h);str(c.name);str(c.text);str(c.formula);}}
+ inline void load(State& s){std::ifstream in(s.path,std::ios::binary);auto number=[&](int& n){return bool(in.read(reinterpret_cast<char*>(&n),sizeof(n)));};auto str=[&](std::wstring& v){int n;if(!number(n)||n<0||n>16000)return false;v.resize(n);return bool(in.read(reinterpret_cast<char*>(v.data()),n*sizeof(wchar_t)));};int version,count;if(!number(version)||version!=1||!number(count)||count<0||count>50)return;std::vector<Control> temp;for(int i=0;i<count;++i){Control c;if(!number(c.kind)||!number(c.x)||!number(c.y)||!number(c.w)||!number(c.h)||!str(c.name)||!str(c.text)||!str(c.formula)||c.kind<0||c.kind>2||c.x<0||c.y<0||c.w<20||c.h<20||c.x>400||c.y>350||c.w>420||c.h>370)return;temp.push_back(c);}s.items=std::move(temp);}
+ inline void refresh(HWND w,State& s){for(auto h:s.preview)DestroyWindow(h);s.preview.clear();SendMessageW(s.list,LB_RESETCONTENT,0,0);for(size_t i=0;i<s.items.size();++i){auto& c=s.items[i];SendMessageW(s.list,LB_ADDSTRING,0,(LPARAM)c.name.c_str());auto h=CreateWindowW(c.kind==0?L"STATIC":c.kind==1?L"BUTTON":L"EDIT",c.text.c_str(),WS_CHILD|WS_VISIBLE|(c.kind==2?WS_BORDER|ES_AUTOHSCROLL:0),300+c.x,55+c.y,c.w,c.h,w,(HMENU)(INT_PTR)(1000+i),GetModuleHandleW(nullptr),nullptr);s.preview.push_back(h);}SendMessageW(s.list,LB_SETCURSEL,s.selected,0);}
