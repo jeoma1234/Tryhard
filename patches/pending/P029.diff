@@ -1,0 +1,6 @@
+diff --git a/src/EngineClient.cpp b/src/EngineClient.cpp
+--- a/src/EngineClient.cpp
++++ b/src/EngineClient.cpp
+@@ -36,1 +36,1 @@
+- if(timeout||output.find('\n')==std::string::npos)session.reset();
++ if(timeout||output.find('\n')==std::string::npos){session.reset();return {false,timeout?L"Engine time-out; sessie verloren.":L"Engine verbinding verbroken; sessie verloren."};}
