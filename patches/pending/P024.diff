@@ -1,0 +1,13 @@
+diff --git a/src/EngineClient.cpp b/src/EngineClient.cpp
+--- a/src/EngineClient.cpp
++++ b/src/EngineClient.cpp
+@@ -27,3 +27,6 @@
+- STARTUPINFOW si{};si.cb=sizeof(si);si.dwFlags=STARTF_USESTDHANDLES;si.hStdInput=inR;si.hStdOutput=outW;si.hStdError=outW;PROCESS_INFORMATION pi{};
+- std::wstring cmd=L"\""+host.wstring()+L"\"";
+- if(!CreateProcessW(host.c_str(),cmd.data(),nullptr,nullptr,TRUE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)){close();return {false,L"Engine starten mislukt."};}
++ HANDLE err=CreateFileW(L"NUL",GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,&sa,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
++ if(err==INVALID_HANDLE_VALUE){close();return {false,L"Kan stderr niet openen."};}
++ STARTUPINFOW si{};si.cb=sizeof(si);si.dwFlags=STARTF_USESTDHANDLES;si.hStdInput=inR;si.hStdOutput=outW;si.hStdError=err;PROCESS_INFORMATION pi{};
++ std::wstring cmd=L"\""+host.wstring()+L"\"";
++ if(!CreateProcessW(host.c_str(),cmd.data(),nullptr,nullptr,TRUE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)){CloseHandle(err);close();return {false,L"Engine starten mislukt."};}
++ CloseHandle(err);
