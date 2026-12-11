@@ -1,0 +1,12 @@
+diff --git a/src/Practice.cpp b/src/Practice.cpp
+--- a/src/Practice.cpp
++++ b/src/Practice.cpp
+@@ -114,7 +114,7 @@
+  {L"Examen 11",L"Combineer collectieacties.",L"",L"Voeg taak ID 3 met Klaar false toe en markeer ID 3 daarna als klaar.",L"Collect(colTaken,{ID:3,Klaar:false});UpdateIf(colTaken,ID=3,{Klaar:true})"},
+  {L"Filter",L"Filter geeft alle records die voldoen aan een voorwaarde.",L"De uitkomst is een tabel.",L"Filter colUsers op Score groter dan 50.",L"Filter(colUsers,Score>50)"},
+  {L"LookUp",L"LookUp geeft het eerste passende record of Blank.",L"Gebruik een unieke ID indien mogelijk.",L"Zoek gebruiker ID 7.",L"LookUp(colUsers,ID=7)"},
+- {L"Search",L"Search zoekt tekst in opgegeven tekstkolommen.",L"Gebruik moderne kolomsyntax zonder aanhalingstekens.",L"Zoek Ada in kolom Naam van colUsers.",L"Search(colUsers,\"Ada\",Naam)"},
++ {L"Search",L"Search zoekt tekst in opgegeven tekstkolommen, ongeacht hoofdletters.",L"Gebruik moderne kolomsyntax zonder aanhalingstekens.",L"Zoek Ada in kolom Naam van colUsers.",L"Search(colUsers,\"Ada\",Naam)"},
+  {L"Filter And",L"Combineer voorwaarden met And.",L"Beide voorwaarden moeten waar zijn.",L"Filter actieve gebruikers met Score groter dan 50.",L"Filter(colUsers,And(Actief,Score>50))"},
+  {L"Filter Or",L"Or laat minstens één voorwaarde slagen.",L"Gebruik haakjes rond de functieargumenten.",L"Filter gebruikers met Score kleiner dan 10 of groter dan 90.",L"Filter(colUsers,Or(Score<10,Score>90))"},
+  {L"StartsWith filter",L"StartsWith test het begin van tekst.",L"Gebruik dit binnen Filter.",L"Filter namen die beginnen met A.",L"Filter(colUsers,StartsWith(Naam,\"A\"))"},
