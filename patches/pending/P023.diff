@@ -1,0 +1,7 @@
+diff --git a/src/EngineClient.cpp b/src/EngineClient.cpp
+--- a/src/EngineClient.cpp
++++ b/src/EngineClient.cpp
+@@ -22,1 +22,2 @@
+- if(!session.process||WaitForSingleObject(session.process,0)==WAIT_OBJECT_0){session.reset();
++ if(session.process && WaitForSingleObject(session.process,0)!=WAIT_TIMEOUT){session.reset();return {false,L"Engine gestopt; sessie verloren. Probeer opnieuw."};}
++ if(!session.process){session.reset();
