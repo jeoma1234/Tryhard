@@ -1,0 +1,6 @@
+diff --git a/src/EngineClient.cpp b/src/EngineClient.cpp
+--- a/src/EngineClient.cpp
++++ b/src/EngineClient.cpp
+@@ -11,1 +11,1 @@
+-struct HostSession { HANDLE input=nullptr,output=nullptr,process=nullptr; void reset(){if(input)CloseHandle(input);if(process){if(WaitForSingleObject(process,200)!=WAIT_OBJECT_0)TerminateProcess(process,1);CloseHandle(process);}if(output)CloseHandle(output);input=output=process=nullptr;} ~HostSession(){reset();}};
++struct HostSession { HANDLE input=nullptr,output=nullptr,process=nullptr; HostSession()=default; HostSession(const HostSession&)=delete; HostSession& operator=(const HostSession&)=delete; void reset(){if(input)CloseHandle(input);if(process){if(WaitForSingleObject(process,200)!=WAIT_OBJECT_0)TerminateProcess(process,1);CloseHandle(process);}if(output)CloseHandle(output);input=output=process=nullptr;} ~HostSession(){reset();}};
