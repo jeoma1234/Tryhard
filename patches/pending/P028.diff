@@ -1,0 +1,6 @@
+diff --git a/src/EngineClient.cpp b/src/EngineClient.cpp
+--- a/src/EngineClient.cpp
++++ b/src/EngineClient.cpp
+@@ -37,1 +37,1 @@
+- if(timeout)return {false,L"Engine time-out."};auto end=output.find_first_of("\r\n");output=output.substr(0,end);bool ok=output.rfind("OK ",0)==0;if(!ok&&output.rfind("ERR ",0)!=0)return {false,L"Ongeldig engine-antwoord."};
++ if(timeout)return {false,L"Engine time-out."};auto end=output.find_first_of("\r\n");output=output.substr(0,end);bool ok=output.rfind("OK ",0)==0;if(!ok&&output.rfind("ERR ",0)!=0){session.reset();return {false,L"Ongeldig engine-antwoord; sessie gewist."};}
