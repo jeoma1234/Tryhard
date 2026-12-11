@@ -68,12 +68,25 @@ while ((line = Console.ReadLine()) != null)
               var collect=System.Text.RegularExpressions.Regex.Match(statement,@"^\s*(ClearCollect|Collect)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*(.+)\)\s*$",System.Text.RegularExpressions.RegexOptions.IgnoreCase|System.Text.RegularExpressions.RegexOptions.Singleline);
               if(collect.Success) {
                 var name=collect.Groups[2].Value;
-                var incoming=engine.Eval("Table("+collect.Groups[3].Value+")");
+                var items = new List<string>();
+                foreach (var argument in SplitStatements(collect.Groups[3].Value, ',')) {
+                  var item = engine.Eval(argument);
+                  if (item is ErrorValue itemError) throw new Exception(string.Join("; ", itemError.Errors));
+                  if (item is TableValue itemTable) {
+                    foreach (var row in itemTable.Rows) {
+                      if (!row.IsValue) throw new Exception("Collect: tabel bevat een ongeldig record.");
+                      items.Add(row.Value.ToExpression());
+                    }
+                  } else if (item is RecordValue recordItem) items.Add(recordItem.ToExpression());
+                  else items.Add("{Value:"+item.ToExpression()+"}");
+                }
+                var incoming=engine.Eval(items.Count == 0 ? "FirstN(Table({Value:Blank()}),0)" : "Table("+string.Join(",",items)+")");
                 if(incoming is not TableValue table) throw new Exception("Collect verwacht records of een tabel.");
                 var expression=table.ToExpression();
                 if(collect.Groups[1].Value.Equals("Collect",StringComparison.OrdinalIgnoreCase)){
                   var existing=engine.Eval(name);
                   if(existing is TableValue old) expression="Table("+old.ToExpression()+","+expression+")";
+                  else if(existing is not ErrorValue) throw new Exception("Collect: de bestaande variabele is geen tabel.");
                 }
                 var merged=engine.Eval(expression);
                 if(merged is not TableValue) throw new Exception("Collect: onverenigbare tabelstructuur.");
