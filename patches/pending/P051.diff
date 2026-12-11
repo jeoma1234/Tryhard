@@ -1,0 +1,13 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -88,7 +88,8 @@
+ }
+ static void acceptSuggestion(){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);if(i==LB_ERR)return;auto n=SendMessageW(suggestions,LB_GETTEXTLEN,i,0);std::wstring sig(n+1,L'\0');SendMessageW(suggestions,LB_GETTEXT,i,(LPARAM)sig.data());sig.resize(n);auto name=sig.find(L'(')==std::wstring::npos?sig:sig.substr(0,sig.find(L'('))+L"(";CHARRANGE r{prefixStart,prefixEnd};inserting=true;SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);SendMessageW(editor,EM_REPLACESEL,TRUE,(LPARAM)name.c_str());inserting=false;ShowWindow(suggestions,SW_HIDE);SetWindowTextW(feedback,sig.c_str());SetFocus(editor);}
+ static void updateLineInfo(){if(!lineInfo||!editor)return;CHARRANGE r{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&r);auto line=SendMessageW(editor,EM_EXLINEFROMCHAR,0,r.cpMin);auto start=SendMessageW(editor,EM_LINEINDEX,line,0);auto label=L"Regel "+std::to_wstring(line+1)+L" | Kolom "+std::to_wstring(r.cpMin-start+1);SetWindowTextW(lineInfo,label.c_str());}
+-static LRESULT CALLBACK editorProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
++static LRESULT CALLBACK editorProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
++ if(m==WM_KEYDOWN&&wp=='A'&&(GetKeyState(VK_CONTROL)&0x8000)){SendMessageW(h,EM_SETSEL,0,-1);return 0;}
+  if(m==WM_KEYDOWN&&suggestions&&IsWindowVisible(suggestions)){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);auto n=SendMessageW(suggestions,LB_GETCOUNT,0,0);if(wp==VK_DOWN||wp==VK_UP){SendMessageW(suggestions,LB_SETCURSEL,std::clamp<LRESULT>(i+(wp==VK_DOWN?1:-1),0,n-1),0);return 0;}if(wp==VK_TAB||wp==VK_RETURN){acceptSuggestion();return 0;}if(wp==VK_ESCAPE){ShowWindow(suggestions,SW_HIDE);return 0;}}
+  auto result=CallWindowProcW(oldEditorProc,h,m,wp,lp);if(m==WM_KEYUP||m==WM_LBUTTONUP||m==WM_CHAR)updateLineInfo();return result;
+ }
