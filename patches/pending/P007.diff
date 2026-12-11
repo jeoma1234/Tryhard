@@ -1,0 +1,50 @@
+diff --git a/engine/Program.cs b/engine/Program.cs
+--- a/engine/Program.cs
++++ b/engine/Program.cs
+@@ -122,17 +122,6 @@
+     return parts;
+ }
+ 
+-static RecalcEngine NewSession(){
+-    var e=new RecalcEngine();
+-    e.UpdateVariable("Products",e.Eval("Table({ID:1,Name:\"Laptop\",Price:900},{ID:2,Name:\"Mouse\",Price:25},{ID:3,Name:\"Keyboard\",Price:60})"));
+-    e.UpdateVariable("Owners",e.Eval("Table({ID:1,Naam:\"Alex\",OmgevingID:1},{ID:2,Naam:\"Sam\",OmgevingID:2})"));
+-    return e;
+-}
+-
+-static string Display(FormulaValue value) => value switch {
+-    DecimalValue d => d.Value.ToString(CultureInfo.InvariantCulture),
+-    NumberValue n => n.Value.ToString("R",CultureInfo.InvariantCulture),
+-    StringValue s => s.Value,
+-    BooleanValue b => b.Value?"true":"false",
+-    _ => value.ToExpression()
+-};
++static RecalcEngine NewSession() => HostValues.NewSession();
++
++static string Display(FormulaValue value) => HostValues.Display(value);
+diff --git a/engine/HostValues.cs b/engine/HostValues.cs
+new file mode 100644
+--- /dev/null
++++ b/engine/HostValues.cs
+@@ -0,0 +1,21 @@
++using Microsoft.PowerFx;
++using Microsoft.PowerFx.Types;
++using System.Globalization;
++
++internal static class HostValues
++{
++    internal static RecalcEngine NewSession(){
++        var e=new RecalcEngine();
++        e.UpdateVariable("Products",e.Eval("Table({ID:1,Name:\"Laptop\",Price:900},{ID:2,Name:\"Mouse\",Price:25},{ID:3,Name:\"Keyboard\",Price:60})"));
++        e.UpdateVariable("Owners",e.Eval("Table({ID:1,Naam:\"Alex\",OmgevingID:1},{ID:2,Naam:\"Sam\",OmgevingID:2})"));
++        return e;
++    }
++    
++    internal static string Display(FormulaValue value) => value switch {
++        DecimalValue d => d.Value.ToString(CultureInfo.InvariantCulture),
++        NumberValue n => n.Value.ToString("R",CultureInfo.InvariantCulture),
++        StringValue s => s.Value,
++        BooleanValue b => b.Value?"true":"false",
++        _ => value.ToExpression()
++    };
++}
