@@ -1,0 +1,12 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -58,7 +58,7 @@
+ static void highlight(){if(coloring)return;coloring=true;CHARRANGE old{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&old);int n=GetWindowTextLengthW(editor);std::wstring s(n+1,L'\0');GetWindowTextW(editor,s.data(),n+1);s.resize(n);SendMessageW(editor,WM_SETREDRAW,FALSE,0);auto paint=[](long a,long b,COLORREF color){CHARRANGE r{a,b};SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&r);CHARFORMAT2W cf{};cf.cbSize=sizeof(cf);cf.dwMask=CFM_COLOR;cf.crTextColor=color;SendMessageW(editor,EM_SETCHARFORMAT,SCF_SELECTION,(LPARAM)&cf);};paint(0,n,ink());for(int i=0;i<n;){int a=i;if(s[i]==L'"'){++i;while(i<n){if(s[i++]==L'"'){if(i<n&&s[i]==L'"'){++i;continue;}break;}}paint(a,i,lightTheme?RGB(0,110,45):RGB(155,220,150));}else if(iswdigit(s[i])){while(i<n&&(iswdigit(s[i])||s[i]==L'.'))++i;paint(a,i,lightTheme?RGB(150,75,0):RGB(245,190,115));}else if(iswalpha(s[i])||s[i]==L'_'){while(i<n&&(iswalnum(s[i])||s[i]==L'_'))++i;int j=i;while(j<n&&iswspace(s[j]))++j;if(j<n&&s[j]==L'(')paint(a,i,lightTheme?RGB(25,65,170):RGB(145,180,255));}else ++i;}SendMessageW(editor,EM_EXSETSEL,0,(LPARAM)&old);SendMessageW(editor,WM_SETREDRAW,TRUE,0);InvalidateRect(editor,nullptr,TRUE);coloring=false;}
+ static size_t indexLesson=0;
+ static bool isExam(){return indexLesson%11==10;}
+-static size_t examQuestion(){return examQuestions[exam.answered];}
++static size_t examQuestion(){return examQuestions.at(exam.answered);}
+ static void shuffleExam(){std::array<size_t,10> pool{};auto module=indexLesson/11;pool[0]=Lessons().size()+module;for(size_t i=1;i<10;++i)pool[i]=Lessons().size()+30+module*9+i-1;std::mt19937 rng(std::random_device{}());std::shuffle(pool.begin(),pool.end(),rng);std::copy_n(pool.begin(),5,examQuestions.begin());}
+ static const Lesson& currentExamQuestion(){auto i=examQuestion();return i<Lessons().size()?Lessons()[i]:ExtraQuestions()[i-Lessons().size()];}
+ static void examView(){if(examIndex!=indexLesson||exam.complete()){exam.reset();examIndex=indexLesson;shuffleExam();}auto& q=currentExamQuestion();auto title=L"Examen "+std::to_wstring(indexLesson/11+1)+L" - Vraag "+std::to_wstring(exam.answered+1)+L"/5";SetWindowTextW(heading,title.c_str());SetWindowTextW(body,(L"Beantwoord zelfstandig. Minimaal 4 van 5 correct.\r\n\r\n"+q.task).c_str());SetWindowTextW(editor,L"");EnableWindow(hint,FALSE);EnableWindow(runButton,FALSE);SetWindowTextW(check,L"Antwoord indienen");}
