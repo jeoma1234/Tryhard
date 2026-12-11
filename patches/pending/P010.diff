@@ -1,8 +1,14 @@
 diff --git a/engine/Program.cs b/engine/Program.cs
 --- a/engine/Program.cs
 +++ b/engine/Program.cs
-@@ -45,1 +45,3 @@
+@@ -42,7 +42,9 @@
+                 if(!insert&&target==null)throw new Exception("Record niet gevonden.");
+                 var changes=patch?engine.Eval(mutationArgs[1]) as RecordValue:null;
+                 if(patch&&changes==null)throw new Exception("Wijzigingen moeten een record zijn.");
 -                var rows=new List<string>();bool matched=false;RecordValue? updated=null;
 +                if (!insert && source.Rows.Count(row => row.IsValue && row.Value.ToExpression() == target!.ToExpression()) > 1)
 +                    throw new Exception("Meerdere identieke records; wijziging geweigerd.");
 +                var rows=new List<string>();bool matched=false;RecordValue? updated=null;
+                 foreach(var row in source.Rows){
+                   if(!row.IsValue)throw new Exception("Tabel bevat een ongeldig record.");
+                   var record=row.Value;
