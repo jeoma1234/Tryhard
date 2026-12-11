@@ -1,0 +1,12 @@
+diff --git a/scripts/Test-ReleasePrerequisites.ps1 b/scripts/Test-ReleasePrerequisites.ps1
+new file mode 100644
+--- /dev/null
++++ b/scripts/Test-ReleasePrerequisites.ps1
+@@ -0,0 +1,7 @@
++$ErrorActionPreference = 'Stop'
++if ($env:OS -ne 'Windows_NT') { throw 'Windows required' }
++Get-Command cmake, dotnet -ErrorAction Stop | Out-Null
++$sdks = & dotnet --list-sdks
++if ($LASTEXITCODE -ne 0 -or !($sdks -match '^8\.')) { throw '.NET 8 SDK required' }
++& cmake --version
++if ($LASTEXITCODE -ne 0) { throw 'CMake unavailable' }
