@@ -1,0 +1,7 @@
+diff --git a/engine/Program.cs b/engine/Program.cs
+--- a/engine/Program.cs
++++ b/engine/Program.cs
+@@ -14,1 +14,2 @@
+-        var formula = Encoding.UTF8.GetString(Convert.FromBase64String(line));
++        if (line.Length > 262144) { Reply("ERR","Request too large"); continue; }
++        var formula = Encoding.UTF8.GetString(Convert.FromBase64String(line));
