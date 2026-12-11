@@ -1,0 +1,45 @@
+diff --git a/engine/Program.cs b/engine/Program.cs
+--- a/engine/Program.cs
++++ b/engine/Program.cs
+@@ -111,13 +111,28 @@
+-static List<string> SplitStatements(string source, char separator=';') {
+-    var parts=new List<string>(); int depth=0,start=0; bool quoted=false;
+-    for(int i=0;i<source.Length;i++){
+-        char c=source[i];
+-        if(c=='"'){if(quoted && i+1<source.Length && source[i+1]=='"'){i++;continue;}quoted=!quoted;continue;}
+-        if(quoted)continue;
+-        if(c=='('||c=='{'||c=='[')depth++;
+-        if(c==')'||c=='}'||c==']')depth--;
+-        if(c==separator&&depth==0){var part=source.Substring(start,i-start).Trim();if(part.Length>0)parts.Add(part);start=i+1;}
+-    }
+-    var tail=source.Substring(start).Trim();if(tail.Length>0)parts.Add(tail);
+-    return parts;
+-}
++static List<string> SplitStatements(string source, char separator=';') {
++    var parts = new List<string>();
++    var stack = new Stack<char>();
++    int start = 0;
++    bool quoted = false;
++    for (int i = 0; i < source.Length; i++) {
++        char c = source[i];
++        if (c == '"') {
++            if (quoted && i+1 < source.Length && source[i+1] == '"') { i++; continue; }
++            quoted = !quoted; continue;
++        }
++        if (quoted) continue;
++        if (c is '(' or '{' or '[') stack.Push(c);
++        if (c is ')' or '}' or ']') {
++            char expected = c == ')' ? '(' : c == '}' ? '{' : '[';
++            if (stack.Count == 0 || stack.Pop() != expected) throw new FormatException("Ongeldige haakjes.");
++        }
++        if (c == separator && stack.Count == 0) {
++            var part = source[start..i].Trim();
++            if (part.Length > 0) parts.Add(part);
++            start = i+1;
++        }
++    }
++    if (quoted || stack.Count != 0) throw new FormatException("Onvolledige formule.");
++    var tail = source[start..].Trim();
++    if (tail.Length > 0) parts.Add(tail);
++    return parts;
++}
