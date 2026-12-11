@@ -1,0 +1,8 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -66,3 +66,3 @@
+ static void suggest(){
+- if(!suggestions||inserting||coloring||dashboard||(!playground&&isExam()))return;
++ if(!suggestions||inserting||coloring||dashboard||(!playground&&isExam())){if(suggestions)ShowWindow(suggestions,SW_HIDE);return;}
+  CHARRANGE sel{};SendMessageW(editor,EM_EXGETSEL,0,(LPARAM)&sel);auto s=readText(editor);
