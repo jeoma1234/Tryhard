@@ -1,0 +1,7 @@
+diff --git a/engine/Program.cs b/engine/Program.cs
+--- a/engine/Program.cs
++++ b/engine/Program.cs
+@@ -72,1 +72,2 @@
+-                if(incoming is not TableValue table) throw new Exception("Collect verwacht records of een tabel.");
++                if(incoming is not TableValue table) throw new Exception("Collect verwacht records of een tabel.");
++                if(table.Rows.Any(row => !row.IsValue)) throw new Exception("Collect: ongeldig record.");
