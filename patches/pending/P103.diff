@@ -1,0 +1,11 @@
+diff --git a/tests/CoreTests.cpp b/tests/CoreTests.cpp
+--- a/tests/CoreTests.cpp
++++ b/tests/CoreTests.cpp
+@@ -33,5 +33,6 @@
+  test(!CheckFormula(L"true & & false",L"true && false"),"split logical operator rejected");
+  test(!CheckFormula(L"\"A B\"",L"\"AB\""),"string whitespace preserved");
+  MiniApps edge;edge.toggle(0);edge.add(L"");test(edge.tasks.empty(),"empty task rejected");edge.add(L"One");edge.toggle(99);test(!edge.tasks[0].done,"invalid task index ignored");edge.toggle(0);edge.toggle(0);test(!edge.tasks[0].done,"task double toggle");
+- return failures?1:0;
++ test(!CheckFormula(L"\"\"",L"\" \""),"empty versus space string");
++ return failures?1:0;
+ }
