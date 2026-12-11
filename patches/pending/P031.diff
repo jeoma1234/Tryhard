@@ -1,0 +1,8 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -222,3 +222,3 @@
+  HWND w=CreateWindowW(wc.lpszClassName,L"Power Fx Academy",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1010,660,nullptr,nullptr,h,nullptr);
+- if(!w)return 1;ShowWindow(w,show);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){if(!IsDialogMessageW(w,&msg)){TranslateMessage(&msg);DispatchMessageW(&msg);}}return 0;
++ if(!w)return 1;ShowWindow(w,show);MSG msg{};BOOL result;while((result=GetMessageW(&msg,nullptr,0,0))>0){if(!IsDialogMessageW(w,&msg)){TranslateMessage(&msg);DispatchMessageW(&msg);}}return result==-1?1:static_cast<int>(msg.wParam);
+ }
