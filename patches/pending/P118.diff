@@ -1,0 +1,14 @@
+diff --git a/scripts/New-ReleaseChecksums.ps1 b/scripts/New-ReleaseChecksums.ps1
+new file mode 100644
+--- /dev/null
++++ b/scripts/New-ReleaseChecksums.ps1
+@@ -0,0 +1,9 @@
++param([Parameter(Mandatory=$true)][string]$Directory)
++$ErrorActionPreference = 'Stop'
++$root = (Resolve-Path -LiteralPath $Directory).Path
++$files = Get-ChildItem -LiteralPath $root -File -Recurse | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object FullName
++if (!$files) { throw 'No release files found' }
++$files | ForEach-Object {
++    $relative = $_.FullName.Substring($root.Length).TrimStart('\').Replace('\','/')
++    '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $relative
++} | Set-Content -LiteralPath (Join-Path $root 'SHA256SUMS.txt') -Encoding UTF8
