@@ -1,0 +1,12 @@
+diff --git a/src/Practice.cpp b/src/Practice.cpp
+--- a/src/Practice.cpp
++++ b/src/Practice.cpp
+@@ -245,7 +245,7 @@
+  {L"Solution",L"Solutions bundelen apponderdelen voor ALM; formules kunnen configuratie gebruiken.",L"Gebruik fictieve named formula AppNaam.",L"Toon AppNaam in een label.",L"AppNaam"},
+  {L"Examen 23",L"Combineer Dataverse-records en relaties.",L"",L"Maak een project met Naam Nieuw en Klant Ada.",L"Patch(ProjectenDV,Defaults(ProjectenDV),{Naam:\"Nieuw\",Klant:LookUp(KlantenDV,Naam=\"Ada\")})"},
+  {L"Serverquery",L"Delegation laat ondersteunde query's op de server uitvoeren.",L"Controleer de connector en kolomtypen.",L"Filter ProjectenDV op Naam gelijk aan Test.",L"Filter(ProjectenDV,Naam=\"Test\")"},
+- {L"Delegation warning",L"Een waarschuwing kan betekenen dat slechts een beperkt aantal rijen lokaal wordt verwerkt.",L"Vervang een complexe voorwaarde waar mogelijk door een eenvoudige vergelijking.",L"Filter TakenSP op Aantal gelijk aan 5.",L"Filter(TakenSP,Aantal=5)"},
++ {L"Delegation warning",L"Een waarschuwing kan betekenen dat slechts een beperkt aantal rijen lokaal wordt verwerkt. De Academy simuleert lokale data en bewijst geen serverdelegatie.",L"Vervang een complexe voorwaarde waar mogelijk door een eenvoudige vergelijking.",L"Filter TakenSP op Aantal gelijk aan 5.",L"Filter(TakenSP,Aantal=5)"},
+  {L"Filter delegatie",L"Eenvoudige vergelijkingen zijn vaak delegeerbaar afhankelijk van de connector.",L"Controleer de officiële matrix.",L"Filter TakenSP op Aantal groter dan 100.",L"Filter(TakenSP,Aantal>100)"},
+  {L"Sort delegatie",L"SortByColumns kan voor ondersteunde kolommen delegeren.",L"Gebruik een eenvoudige tekstkolom.",L"Sorteer TakenSP op Title oplopend.",L"SortByColumns(TakenSP,\"Title\",SortOrder.Ascending)"},
+  {L"StartsWith delegatie",L"StartsWith op een ondersteunde tekstkolom kan delegeren.",L"Vermijd onnodige teksttransformaties.",L"Filter TakenSP op Title beginnend met A.",L"Filter(TakenSP,StartsWith(Title,\"A\"))"},
