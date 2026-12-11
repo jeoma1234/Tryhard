@@ -1,0 +1,12 @@
+diff --git a/src/Lessons.cpp b/src/Lessons.cpp
+--- a/src/Lessons.cpp
++++ b/src/Lessons.cpp
+@@ -19,7 +19,7 @@
+  L"Tekst is een gegevenstype voor woorden, namen en meldingen. Gebruik dubbele aanhalingstekens voor een vaste tekstwaarde. Voorbeeld: \"Welkom\" levert Welkom op. Zonder aanhalingstekens zoekt Power Fx naar een naam of variabele.",
+  L"Getallen gebruik je voor berekeningen, prijzen en aantallen. In deze Academy gebruiken we een punt als decimaalteken. Voorbeeld: 3.75 is een getal; \"3.75\" is tekst. Gebruik Value om tekst naar een getal om te zetten.",
+  L"De operator + berekent de som van twee getallen. Voorbeeld: 12 + 8 levert 20 op. Gebruik dit bijvoorbeeld om bedragen op te tellen. Voor tekst gebruik je & in plaats van +.",
+- L"De operator * berekent een product. Voorbeeld: 3 * 5 levert 15 op. Vermenigvuldiging gaat voor optelling: 2 + 3 * 4 levert 14 op. Gebruik haakjes om de volgorde te veranderen.",
++ L"De operator * berekent een product. Voorbeeld: 3 * 5 levert 15 op. Vermenigvuldiging gaat voor optelling: 2 + 3 * 4 levert 14 op. Gebruik haakjes om de volgorde te veranderen. Vergelijk (2 + 3) * 4: dit levert 20 op.",
+  L"Een Boolean is een logische waarde: true of false. Voorbeeld: 9 > 4 levert true op. Je kunt een Boolean rechtstreeks gebruiken als voorwaarde in If of als waarde van Visible. \"true\" is daarentegen tekst.",
+  L"Met = vergelijk je twee waarden; het resultaat is een Boolean. Voorbeeld: 8 = 3 levert false op. Andere vergelijkingen zijn >, < en <> (niet gelijk). Gebruik = niet om een variabele te wijzigen.",
+  L"Met & voeg je tekstwaarden samen. Voorbeeld: \"Goed\" & \" \" & \"morgen\" levert Goed morgen op. Een spatie moet je zelf toevoegen wanneer je woorden wilt scheiden.",
