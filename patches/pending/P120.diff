@@ -1,0 +1,14 @@
+diff --git a/docs/release-checklist.md b/docs/release-checklist.md
+new file mode 100644
+--- /dev/null
++++ b/docs/release-checklist.md
+@@ -0,0 +1,9 @@
++# Release acceptance checklist
++- Record the approved source commit and patch manifest.
++- Build Debug and Release on Windows with C++20 and .NET 8.
++- Run CTest with --output-on-failure and record the results.
++- Smoke-test startup, formula evaluation, exam completion and Studio.
++- Verify restart preserves progress and draft files.
++- Test the release on a clean Windows machine with documented runtime prerequisites.
++- Verify the executable and host dependencies; generate SHA-256 checksums.
++- Record unresolved defects and obtain approval before publishing.
