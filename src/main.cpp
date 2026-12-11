@@ -187,8 +187,8 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  case GradeDone:{std::unique_ptr<GradeResult> r(reinterpret_cast<GradeResult*>(lp));grading=false;EnableWindow(check,!playground&&!dashboard);if(playground||dashboard||indexLesson!=r->lesson)return 0;++attempts;if(r->correct){++streak;bestStreak=std::max(bestStreak,streak);++correctAttempts;if(mistakes[indexLesson])--mistakes[indexLesson];}else {streak=0;++mistakes[indexLesson];}WritePrivateProfileStringW(L"Review",std::to_wstring(indexLesson).c_str(),std::to_wstring(mistakes[indexLesson]).c_str(),savePath.c_str());save();if(isExam()){exam.submit(r->correct);if(!exam.complete()){examView();SetWindowTextW(feedback,L"Antwoord geregistreerd.");return 0;}auto score=std::to_wstring(exam.correct)+L"/5";if(!exam.passed()){MessageBoxW(w,(L"Score: "+score+L". Oefen opnieuw en probeer nogmaals.").c_str(),L"Examen niet behaald",MB_OK);exam.reset();shuffleExam();examView();return 0;}MessageBoxW(w,(L"Score: "+score).c_str(),L"Examen behaald",MB_OK);}else if(!r->correct){SetWindowTextW(feedback,r->message.c_str());return 0;}if(indexLesson==unlocked&&!finished){if(indexLesson+1==Lessons().size()){finished=true;auto path=std::filesystem::path(savePath).parent_path()/L"certificaat.txt";std::ofstream cert(path);cert<<"POWER FX ACADEMY\nOpleidingscertificaat\n300 lessen en 30 examens voltooid.\nLokaal bewijs van voortgang; geen officieel Microsoft-certificaat.\n";}else ++unlocked;save();}if(indexLesson+1<Lessons().size())++indexLesson;render();SetWindowTextW(feedback,L"Correct! Voortgang opgeslagen.");return 0;}
  case EngineDone:{std::unique_ptr<EngineResult> result(reinterpret_cast<EngineResult*>(lp));EnableWindow(runButton,TRUE);auto msg=(result->ok?L"Resultaat: ":L"Engine: ")+result->text;SetWindowTextW(feedback,msg.c_str());return 0;}
  case WM_COMMAND:
- if(LOWORD(wp)==15){lightTheme=!lightTheme;DeleteObject(bg);DeleteObject(field);bg=CreateSolidBrush(canvas());field=CreateSolidBrush(panel());SendMessageW(editor,EM_SETBKGNDCOLOR,0,panel());highlight();RedrawWindow(w,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);WritePrivateProfileStringW(L"Settings",L"LightTheme",lightTheme?L"1":L"0",savePath.c_str());return 0;}
- if(LOWORD(wp)==14){largeText=!largeText;auto old=codeFont;codeFont=CreateFontW(largeText?-25:-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);DeleteObject(old);WritePrivateProfileStringW(L"Settings",L"LargeText",largeText?L"1":L"0",savePath.c_str());return 0;}
+ if(LOWORD(wp)==15){lightTheme=!lightTheme;auto newBg=CreateSolidBrush(canvas()),newField=CreateSolidBrush(panel());if(!newBg||!newField){if(newBg)DeleteObject(newBg);if(newField)DeleteObject(newField);lightTheme=!lightTheme;return 0;}DeleteObject(bg);DeleteObject(field);bg=newBg;field=newField;SendMessageW(editor,EM_SETBKGNDCOLOR,0,panel());highlight();RedrawWindow(w,nullptr,nullptr,RDW_INVALIDATE|RDW_ERASE|RDW_ALLCHILDREN);WritePrivateProfileStringW(L"Settings",L"LightTheme",lightTheme?L"1":L"0",savePath.c_str());return 0;}
+ if(LOWORD(wp)==14){largeText=!largeText;auto old=codeFont;codeFont=CreateFontW(largeText?-25:-19,0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Consolas");if(!codeFont){codeFont=old;largeText=!largeText;return 0;}SendMessageW(editor,WM_SETFONT,(WPARAM)codeFont,TRUE);DeleteObject(old);WritePrivateProfileStringW(L"Settings",L"LargeText",largeText?L"1":L"0",savePath.c_str());return 0;}
  if(LOWORD(wp)==16){if(!grading&&!isExam())Studio::open(w,std::filesystem::path(savePath).parent_path()/L"studio.bin");return 0;}
  if(LOWORD(wp)==12){if(!grading&&!isExam())openMini(w);return 0;}
  if(grading&&(LOWORD(wp)==3||LOWORD(wp)==8||LOWORD(wp)==9||LOWORD(wp)==12||LOWORD(wp)==13))return 0;
@@ -211,7 +211,7 @@ static LRESULT CALLBACK proc(HWND w,UINT m,WPARAM wp,LPARAM lp){
  }if(PostMessageW(w,GradeDone,0,reinterpret_cast<LPARAM>(r.get())))r.release();}).detach();return 0;}
 
  break;
- case WM_CLOSE:saveDraft();DestroyWindow(w);return 0;
+ case WM_CLOSE:if(grading||!IsWindowEnabled(runButton)&&!dashboard&&!isExam()){MessageBoxW(w,L"Wacht tot de formulecontrole klaar is.",L"Power Fx Academy",MB_OK);return 0;}saveDraft();DestroyWindow(w);return 0;
  case WM_DESTROY:DeleteObject(bg);DeleteObject(field);DeleteObject(uiFont);DeleteObject(titleFont);DeleteObject(codeFont);PostQuitMessage(0);return 0;
  }return DefWindowProcW(w,m,wp,lp);
 }
@@ -220,5 +220,5 @@ int WINAPI wWinMain(HINSTANCE h,HINSTANCE,PWSTR,int show){
  if(!LoadLibraryW(L"Msftedit.dll"))return 2;
  WNDCLASSW wc{};wc.lpfnWndProc=proc;wc.hInstance=h;wc.lpszClassName=L"PowerFxAcademy";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);wc.hbrBackground=(HBRUSH)(COLOR_WINDOW+1);RegisterClassW(&wc);
  HWND w=CreateWindowW(wc.lpszClassName,L"Power Fx Academy",WS_OVERLAPPEDWINDOW,CW_USEDEFAULT,CW_USEDEFAULT,1010,660,nullptr,nullptr,h,nullptr);
- if(!w)return 1;ShowWindow(w,show);MSG msg;while(GetMessageW(&msg,nullptr,0,0)>0){if(!IsDialogMessageW(w,&msg)){TranslateMessage(&msg);DispatchMessageW(&msg);}}return 0;
+ if(!w)return 1;ShowWindow(w,show);MSG msg{};BOOL messageResult;while((messageResult=GetMessageW(&msg,nullptr,0,0))>0){if(!IsDialogMessageW(w,&msg)){TranslateMessage(&msg);DispatchMessageW(&msg);}}return messageResult==-1?1:static_cast<int>(msg.wParam);
 }
