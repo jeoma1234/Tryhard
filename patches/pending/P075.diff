@@ -1,0 +1,12 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -115,7 +115,7 @@
+ static void saveProjectFormula(){
+  auto index=SendMessageW(miniProject,CB_GETCURSEL,0,0);if(index<0||index>=10)return;
+  auto path=std::filesystem::path(savePath).parent_path()/(L"project-"+std::to_wstring(index)+L".fx");
+- auto value=readText(miniFormula);std::ofstream out(path,std::ios::binary|std::ios::trunc);out.write(reinterpret_cast<const char*>(value.data()),value.size()*sizeof(wchar_t));
++ auto value=readText(miniFormula);auto temp=path;temp+=L".tmp";std::ofstream out(temp,std::ios::binary|std::ios::trunc);out.write(reinterpret_cast<const char*>(value.data()),value.size()*sizeof(wchar_t));out.close();if(out)MoveFileExW(temp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
+ }
+ static void loadProjectFormula(int index){
+  auto path=std::filesystem::path(savePath).parent_path()/(L"project-"+std::to_wstring(index)+L".fx");
