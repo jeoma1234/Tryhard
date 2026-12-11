@@ -1,0 +1,12 @@
+diff --git a/src/Lessons.cpp b/src/Lessons.cpp
+--- a/src/Lessons.cpp
++++ b/src/Lessons.cpp
+@@ -22,7 +22,7 @@
+  L"De operator * berekent een product. Voorbeeld: 3 * 5 levert 15 op. Vermenigvuldiging gaat voor optelling: 2 + 3 * 4 levert 14 op. Gebruik haakjes om de volgorde te veranderen.",
+  L"Een Boolean is een logische waarde: true of false. Voorbeeld: 9 > 4 levert true op. Je kunt een Boolean rechtstreeks gebruiken als voorwaarde in If of als waarde van Visible. \"true\" is daarentegen tekst.",
+  L"Met = vergelijk je twee waarden; het resultaat is een Boolean. Voorbeeld: 8 = 3 levert false op. Andere vergelijkingen zijn >, < en <> (niet gelijk). Gebruik = niet om een variabele te wijzigen.",
+- L"Met & voeg je tekstwaarden samen. Voorbeeld: \"Goed\" & \" \" & \"morgen\" levert Goed morgen op. Een spatie moet je zelf toevoegen wanneer je woorden wilt scheiden.",
++ L"Met & voeg je tekstwaarden samen. Voorbeeld: \"Goed\" & \" \" & \"morgen\" levert Goed morgen op. Een spatie moet je zelf toevoegen wanneer je woorden wilt scheiden. Zonder de expliciete spatie levert dit Goedmorgen op.",
+  L"Set(naam, waarde) wijzigt een globale variabele in een gedragsformule, bijvoorbeeld OnSelect. Voorbeeld: Set(varAantal, 3). Daarna kun je varAantal elders gebruiken. De naam staat niet tussen dubbele aanhalingstekens.",
+  L"If(voorwaarde, resultaatWaar, resultaatOnwaar) kiest een resultaat. Voorbeeld: If(12 > 10, \"Hoog\", \"Laag\") levert Hoog op. De eerste ware voorwaarde bepaalt de uitkomst; zonder passende voorwaarde of standaardresultaat krijg je Blank.",
+  L"Met een puntkomma voer je gedragsformules achter elkaar uit in de syntaxis van deze Academy. Voorbeeld: Set(varAantal, 2); Set(varAantal, varAantal + 1). De tweede actie gebruikt de gewijzigde waarde. In Power Apps hangt het scheidingsteken af van de taalinstelling."
