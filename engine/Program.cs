@@ -24,7 +24,7 @@ while ((line = Console.ReadLine()) != null)
             if(value is ErrorValue e) { Reply("ERR",string.Join("; ",e.Errors)); continue; }
             engine.UpdateVariable(name,value); Reply("OK",value.ToExpression()); continue;
         }
-        var evaluator = typed ? new RecalcEngine() : engine;
+        var evaluator = typed ? NewSession() : engine;
         if (!typed) {
           var statements = SplitStatements(formula);
           if(statements.Count>1 || System.Text.RegularExpressions.Regex.IsMatch(formula,@"^\s*(Set|UpdateContext|Collect|ClearCollect|RemoveIf|Remove|Patch)\s*\(",System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
@@ -109,16 +109,39 @@ while ((line = Console.ReadLine()) != null)
 static void Reply(string status,string value) => Console.WriteLine(status+" "+Convert.ToBase64String(Encoding.UTF8.GetBytes(value)));
 
 static List<string> SplitStatements(string source, char separator=';') {
-    var parts=new List<string>(); int depth=0,start=0; bool quoted=false;
-    for(int i=0;i<source.Length;i++){
-        char c=source[i];
-        if(c=='"'){if(quoted && i+1<source.Length && source[i+1]=='"'){i++;continue;}quoted=!quoted;continue;}
-        if(quoted)continue;
-        if(c=='('||c=='{'||c=='[')depth++;
-        if(c==')'||c=='}'||c==']')depth--;
-        if(c==separator&&depth==0){var part=source.Substring(start,i-start).Trim();if(part.Length>0)parts.Add(part);start=i+1;}
+    var parts = new List<string>();
+    var stack = new Stack<char>();
+    int start = 0;
+    char quote = '\0';
+    bool lineComment = false, blockComment = false;
+    for (int i = 0; i < source.Length; i++) {
+        char c = source[i];
+        char next = i+1 < source.Length ? source[i+1] : '\0';
+        if (lineComment) { if (c == '\n' || c == '\r') lineComment = false; continue; }
+        if (blockComment) { if (c == '*' && next == '/') { blockComment = false; i++; } continue; }
+        if (quote != '\0') {
+            if (c == quote) { if (next == quote) i++; else quote = '\0'; }
+            continue;
+        }
+        if (c == '/' && next == '/') { lineComment = true; i++; continue; }
+        if (c == '/' && next == '*') { blockComment = true; i++; continue; }
+        if (c == '"' || c == '\'') { quote = c; continue; }
+        if (c is '(' or '{' or '[') stack.Push(c);
+        if (c is ')' or '}' or ']') {
+            char expected = c == ')' ? '(' : c == '}' ? '{' : '[';
+            if (stack.Count == 0 || stack.Pop() != expected)
+                throw new FormatException("Ongeldige haakjes: controleer de openings- en sluitingshaakjes.");
+        }
+        if (c == separator && stack.Count == 0) {
+            var part = source[start..i].Trim();
+            if (part.Length > 0) parts.Add(part);
+            start = i+1;
+        }
     }
-    var tail=source.Substring(start).Trim();if(tail.Length>0)parts.Add(tail);
+    if (quote != '\0' || blockComment || stack.Count != 0)
+        throw new FormatException("Onvolledige formule: controleer aanhalingstekens, opmerkingen en haakjes.");
+    var tail = source[start..].Trim();
+    if (tail.Length > 0) parts.Add(tail);
     return parts;
 }
 
