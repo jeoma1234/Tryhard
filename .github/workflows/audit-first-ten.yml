@@ -1,4 +1,4 @@
-name: Audit infrastructure P001-P006
+name: Audit P001-P010
 on:
   push:
     branches: [audit/cli-patch-system]
@@ -19,6 +19,15 @@ jobs:
       - name: Validate infrastructure P001-P006
         shell: pwsh
         run: ./patches/cli/Test-Infrastructure.ps1 -Approved
-      - name: Build and test baseline using P006
+      - name: Apply P007-P010 in disposable checkout
+        shell: pwsh
+        run: |
+          git config core.autocrlf false
+          git checkout-index --force --all
+          foreach ($id in @('P007','P008','P009','P010')) {
+            & ./patches/cli/Invoke-Patch.ps1 -Id $id -Mode Apply -Approved
+            & ./patches/cli/Write-PatchHistory.ps1 -Id $id -Mode Apply -Outcome Success -Approved
+          }
+      - name: Build and test patched application using P006
         shell: pwsh
         run: ./patches/cli/Test-Build.ps1 -Approved
