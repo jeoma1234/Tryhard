@@ -1,0 +1,8 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -91,3 +91,3 @@
+ static LRESULT CALLBACK editorProc(HWND h,UINT m,WPARAM wp,LPARAM lp){
+- if(m==WM_KEYDOWN&&suggestions&&IsWindowVisible(suggestions)){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);auto n=SendMessageW(suggestions,LB_GETCOUNT,0,0);if(wp==VK_DOWN||wp==VK_UP){SendMessageW(suggestions,LB_SETCURSEL,std::clamp<LRESULT>(i+(wp==VK_DOWN?1:-1),0,n-1),0);return 0;}if(wp==VK_TAB||wp==VK_RETURN){acceptSuggestion();return 0;}if(wp==VK_ESCAPE){ShowWindow(suggestions,SW_HIDE);return 0;}}
++ if(m==WM_KEYDOWN&&suggestions&&IsWindowVisible(suggestions)){auto i=SendMessageW(suggestions,LB_GETCURSEL,0,0);auto n=SendMessageW(suggestions,LB_GETCOUNT,0,0);if(n<=0){ShowWindow(suggestions,SW_HIDE);}else if(wp==VK_DOWN||wp==VK_UP){SendMessageW(suggestions,LB_SETCURSEL,std::clamp<LRESULT>(i+(wp==VK_DOWN?1:-1),0,n-1),0);return 0;}if(n>0&&(wp==VK_TAB||wp==VK_RETURN)){acceptSuggestion();return 0;}if(wp==VK_ESCAPE){ShowWindow(suggestions,SW_HIDE);return 0;}}
+  auto result=CallWindowProcW(oldEditorProc,h,m,wp,lp);if(m==WM_KEYUP||m==WM_LBUTTONUP||m==WM_CHAR)updateLineInfo();return result;
