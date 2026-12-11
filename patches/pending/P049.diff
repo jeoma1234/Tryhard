@@ -1,0 +1,8 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -205,3 +205,3 @@
+  if(LOWORD(wp)==1){ShowWindow(suggestions,SW_HIDE);
+- if(playground||dashboard||grading)return 0;saveDraft();auto code=readText(editor);auto expected=isExam()?currentExamQuestion().answer:Lessons()[indexLesson].answer;auto lesson=indexLesson;grading=true;EnableWindow(check,FALSE);SetWindowTextW(feedback,L"Antwoord wordt gecontroleerd...");
++ if(playground||dashboard||grading)return 0;auto code=readText(editor);if(code.empty()||code.size()>8000){SetWindowTextW(feedback,L"Voer een formule van maximaal 8000 tekens in.");return 0;}saveDraft();auto expected=isExam()?currentExamQuestion().answer:Lessons()[indexLesson].answer;auto lesson=indexLesson;grading=true;EnableWindow(check,FALSE);SetWindowTextW(feedback,L"Antwoord wordt gecontroleerd...");
+  std::thread([w,code,expected,lesson]{auto r=std::make_unique<GradeResult>();r->lesson=lesson;r->correct=CheckFormula(code,expected);if(!r->correct){
