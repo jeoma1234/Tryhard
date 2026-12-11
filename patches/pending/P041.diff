@@ -1,0 +1,9 @@
+diff --git a/src/main.cpp b/src/main.cpp
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -160,3 +160,4 @@
+  functionsBox=control(w,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,290,235,670,300,10);SendMessageW(functionsBox,CB_ADDSTRING,0,(LPARAM)L"Functiebibliotheek - kies een functie");for(auto fn:functions)SendMessageW(functionsBox,CB_ADDSTRING,0,(LPARAM)fn);SendMessageW(functionsBox,CB_SETCURSEL,0,0);
+- editor=control(w,MSFTEDIT_CLASS,L"",ES_MULTILINE|ES_AUTOVSCROLL|WS_VSCROLL|WS_BORDER|WS_TABSTOP,290,302,670,158,4);
++ editor=control(w,MSFTEDIT_CLASS,L"",ES_MULTILINE|ES_AUTOVSCROLL|WS_VSCROLL|WS_BORDER|WS_TABSTOP,290,302,670,158,4);
++  SendMessageW(editor,EM_EXLIMITTEXT,0,8000);
+  lineInfo=control(w,L"STATIC",L"Regel 1 | Kolom 1",0,290,275,300,22);
