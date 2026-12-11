@@ -42,6 +42,7 @@ while ((line = Console.ReadLine()) != null)
                 if(!insert&&target==null)throw new Exception("Record niet gevonden.");
                 var changes=patch?engine.Eval(mutationArgs[1]) as RecordValue:null;
                 if(patch&&changes==null)throw new Exception("Wijzigingen moeten een record zijn.");
+                if(!insert && source.Rows.Count(row => row.IsValue && row.Value.ToExpression()==target!.ToExpression())>1) throw new Exception("Meerdere identieke records: kies een uniek record.");
                 var rows=new List<string>();bool matched=false;RecordValue? updated=null;
                 foreach(var row in source.Rows){
                   if(!row.IsValue)throw new Exception("Tabel bevat een ongeldig record.");
@@ -69,10 +70,12 @@ while ((line = Console.ReadLine()) != null)
               if(collect.Success) {
                 var name=collect.Groups[2].Value;
                 var items = new List<string>();
+                TableValue? emptyTable = null;
                 foreach (var argument in SplitStatements(collect.Groups[3].Value, ',')) {
                   var item = engine.Eval(argument);
                   if (item is ErrorValue itemError) throw new Exception(string.Join("; ", itemError.Errors));
                   if (item is TableValue itemTable) {
+                    emptyTable ??= itemTable;
                     foreach (var row in itemTable.Rows) {
                       if (!row.IsValue) throw new Exception("Collect: tabel bevat een ongeldig record.");
                       items.Add(row.Value.ToExpression());
@@ -80,7 +83,7 @@ while ((line = Console.ReadLine()) != null)
                   } else if (item is RecordValue recordItem) items.Add(recordItem.ToExpression());
                   else items.Add("{Value:"+item.ToExpression()+"}");
                 }
-                var incoming=engine.Eval(items.Count == 0 ? "FirstN(Table({Value:Blank()}),0)" : "Table("+string.Join(",",items)+")");
+                var incoming=items.Count == 0 && emptyTable != null ? emptyTable : engine.Eval(items.Count == 0 ? "FirstN(Table({Value:Blank()}),0)" : "Table("+string.Join(",",items)+")");
                 if(incoming is not TableValue table) throw new Exception("Collect verwacht records of een tabel.");
                 var expression=table.ToExpression();
                 if(collect.Groups[1].Value.Equals("Collect",StringComparison.OrdinalIgnoreCase)){
