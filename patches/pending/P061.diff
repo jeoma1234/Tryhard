@@ -1,0 +1,12 @@
+diff --git a/src/Practice.cpp b/src/Practice.cpp
+--- a/src/Practice.cpp
++++ b/src/Practice.cpp
+@@ -112,7 +112,7 @@
+  {L"UpdateIf",L"UpdateIf wijzigt velden van passende records.",L"Geef een wijzigingsrecord als laatste argument.",L"Zet Klaar op true voor taak ID 2.",L"UpdateIf(colTaken,ID=2,{Klaar:true})"},
+  {L"Collectie reset",L"ClearCollect kan een vaste beginsituatie herstellen.",L"Gebruik meerdere records als testdata.",L"Reset colTaken naar ID 1 en ID 2.",L"ClearCollect(colTaken,{ID:1},{ID:2})"},
+  {L"Examen 11",L"Combineer collectieacties.",L"",L"Voeg taak ID 3 met Klaar false toe en markeer ID 3 daarna als klaar.",L"Collect(colTaken,{ID:3,Klaar:false});UpdateIf(colTaken,ID=3,{Klaar:true})"},
+- {L"Filter",L"Filter geeft alle records die voldoen aan een voorwaarde.",L"De uitkomst is een tabel.",L"Filter colUsers op Score groter dan 50.",L"Filter(colUsers,Score>50)"},
++ {L"Filter",L"Filter geeft alle records die voldoen aan een voorwaarde. Zonder treffers krijg je een lege tabel.",L"De uitkomst is een tabel.",L"Filter colUsers op Score groter dan 50.",L"Filter(colUsers,Score>50)"},
+  {L"LookUp",L"LookUp geeft het eerste passende record of Blank.",L"Gebruik een unieke ID indien mogelijk.",L"Zoek gebruiker ID 7.",L"LookUp(colUsers,ID=7)"},
+  {L"Search",L"Search zoekt tekst in opgegeven tekstkolommen.",L"Gebruik moderne kolomsyntax zonder aanhalingstekens.",L"Zoek Ada in kolom Naam van colUsers.",L"Search(colUsers,\"Ada\",Naam)"},
+  {L"Filter And",L"Combineer voorwaarden met And.",L"Beide voorwaarden moeten waar zijn.",L"Filter actieve gebruikers met Score groter dan 50.",L"Filter(colUsers,And(Actief,Score>50))"},
