@@ -39,7 +39,7 @@ new file mode 100644
 +        e.UpdateVariable("Owners",e.Eval("Table({ID:1,Naam:\"Alex\",OmgevingID:1},{ID:2,Naam:\"Sam\",OmgevingID:2})"));
 +        return e;
 +    }
-+    
++
 +    internal static string Display(FormulaValue value) => value switch {
 +        DecimalValue d => d.Value.ToString(CultureInfo.InvariantCulture),
 +        NumberValue n => n.Value.ToString("R",CultureInfo.InvariantCulture),
