@@ -2,47 +2,65 @@
   {
     "id": "P001",
     "title": "CLI manager",
-    "status": "infrastructure-draft",
-    "dependencies": []
+    "status": "infrastructure-ready-for-validation",
+    "dependencies": [],
+    "files": [
+      "patches/cli/Invoke-Patch.ps1"
+    ]
   },
   {
     "id": "P002",
     "title": "Manifest",
-    "status": "infrastructure-draft",
+    "status": "infrastructure-ready-for-validation",
     "dependencies": [
       "P001"
+    ],
+    "files": [
+      "patches/manifest.json"
     ]
   },
   {
     "id": "P003",
     "title": "Backup",
-    "status": "infrastructure-draft",
+    "status": "infrastructure-ready-for-validation",
     "dependencies": [
       "P001"
+    ],
+    "files": [
+      "patches/cli/New-Backup.ps1"
     ]
   },
   {
     "id": "P004",
     "title": "Conflict check",
-    "status": "infrastructure-draft",
+    "status": "infrastructure-ready-for-validation",
     "dependencies": [
       "P001"
+    ],
+    "files": [
+      "patches/cli/Invoke-Patch.ps1"
     ]
   },
   {
     "id": "P005",
     "title": "History",
-    "status": "infrastructure-draft",
+    "status": "infrastructure-ready-for-validation",
     "dependencies": [
       "P001"
+    ],
+    "files": [
+      "patches/cli/Write-PatchHistory.ps1"
     ]
   },
   {
     "id": "P006",
     "title": "Build tests",
-    "status": "infrastructure-draft",
+    "status": "infrastructure-ready-for-validation",
     "dependencies": [
       "P001"
+    ],
+    "files": [
+      "patches/cli/Test-Build.ps1"
     ]
   },
   {
@@ -66,7 +84,8 @@
     "title": "Comments identifiers",
     "status": "pending",
     "dependencies": [
-      "P001"
+      "P001",
+      "P008"
     ]
   },
   {
